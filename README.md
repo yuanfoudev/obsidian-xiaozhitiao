@@ -4,13 +4,18 @@ English · [简体中文](./README.zh-CN.md)
 
 Copy selected Markdown as an image, or turn a whole note into a long PNG, a JPG, or a series of cards. **Desktop only.** Rendering runs locally, without uploading your notes.
 
-![A note with a quote and a Markdown table in the Xiaozhitiao preview](./preview.png)
+https://github.com/user-attachments/assets/262bce3a-3b74-4ac4-97c7-cca67fbac28e
 
 ## Use it
 
 - **Copy selection as image** — select text in the editor, right-click and choose this command, then paste in another app. It copies a bitmap without saving a file. If a selection needs review or cannot fit on one canvas, the preview opens instead.
 - **Export note as image…** — click the paper crane in the ribbon, use the editor menu or search for Xiaozhitiao in the command palette. This opens the full note even with text selected.
-- Choose one of five styles or adjust **Custom**. Each preview starts with a long image. Switch to pages for 3:4, 1:1 or 9:16 cards. Copy the current page or save the entire set.
+
+## Styles and customization
+
+Choose one of five styles or adjust **Custom**. Each preview starts with a long image. Switch to pages for 3:4, 1:1 or 9:16 cards. Copy the current page or save the entire set.
+
+![A note with a quote and a Markdown table in the Xiaozhitiao preview](./preview.png)
 
 ## Install from GitHub
 
