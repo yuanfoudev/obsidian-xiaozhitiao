@@ -22,6 +22,10 @@ To share just the opening question and the final decision from a meeting note:
 
 Xiaozhitiao joins the passages in document order, with a blank line between them. It skips everything in between. A plain click clears the selections.
 
+## Highlights and bold text
+
+Use `==highlight==`, `**bold**` or `==**both**==` on one source line. Each of the five styles has its own highlight color. Formatting works in paragraphs, headings, lists, quotes and tables, and carries across automatic line and page breaks. When copying a selection, include both delimiters. Wrap literal examples in backticks.
+
 ## Styles and customization
 
 Choose one of five styles or adjust **Custom**. Each preview starts with a long image. Switch to pages for 3:4, 1:1 or 9:16 cards. Copy the current page or save the entire set.

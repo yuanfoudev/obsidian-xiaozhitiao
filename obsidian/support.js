@@ -177,8 +177,7 @@ function input(raw, ranges, origin) {
   }).join('\n\n');
   warning ||= /^(?:\s*```|\s*\$\$|\s*>\s*\[!)/m.test(selected);
   const text=selected
-    .replace(/^#{3,6}\s+/gm,'## ').replace(/^\* /gm,'- ')
-    .replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/`([^`\n]+)`/g,'$1').trim();
+    .replace(/^#{3,6}\s+/gm,'## ').replace(/^\* /gm,'- ').trim();
   if (!text) throw Error(t('没有可排版的正文'));
   const extra=attachments.length?{attachments,origin}:{};
   if(require('./tables').scan(text).partial) {

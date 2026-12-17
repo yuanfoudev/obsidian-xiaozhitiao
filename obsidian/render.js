@@ -4,6 +4,7 @@ const {totalmem} = require('node:os');
 const themes = require('../src/themes');
 const layout = require('../src/layout');
 const engine = require('../src/engine');
+const inline=require('./inline');
 const { preferences } = require('./support');
 
 const logicalWidth = 1080, pageHeight = 1440;
@@ -127,6 +128,8 @@ function compose(doc, source, prefs) {
   const margin=pageHeight-(base.unsignedBottom || base.bottom);
   let logicalHeight=long ? Number.MAX_SAFE_INTEGER : {'1:1':1080,'3:4':1440,'9:16':1920}[ratio];
   const theme={...base,top:base.top+above,unsignedBottom:logicalHeight-margin-below-numbers};
+  theme.highlight=inline.markColor(key,theme.palette.ink);
+  inline.prepare(blocks,info,theme);
   require('./images').placeImages(blocks,source.images,theme);
   const expanded=parsed.tables.size?tables.expand(ctx,blocks,parsed.tables,theme,info,size):{blocks};
   const fitted=engine.fit(ctx,expanded.blocks,theme,info,size,layout);

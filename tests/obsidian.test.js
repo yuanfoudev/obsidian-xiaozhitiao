@@ -377,3 +377,51 @@ test('首次自定义与便签各字号、表格和引用一致，只去掉双�
     assert.deepEqual(custom.content,note.content);
   }
 });
+
+const inline=require('../obsidian/inline');
+test('paired inline marks, nested styles, literals and code',()=>{
+  const sample=inline.parse('先==高亮**加粗**==，**粗==亮==**。');
+  assert.equal(sample.text,'先高亮加粗，粗亮。');
+  assert.deepEqual(sample.spans.map(s=>[sample.text.slice(s.start,s.end),s.bold,s.highlight]),
+    [['高亮',false,true],['加粗',true,true],['粗',true,false],['亮',true,true]]);
+  for(const text of ['a == b && x == y','a==b && c==d','===','**未完','==缺一端','==第一行\n第二行==','===x===']){
+    assert.deepEqual(inline.parse(text),{text,spans:[]});
+  }
+  assert.deepEqual(inline.parse('\x60==a== **b**\x60 \\==c\\=='),{text:'==a== **b** ==c==',spans:[]});
+});
+test('XZT-OB-017: measurements and drawing use the same fonts even across wraps',()=>{
+  const ctx={font:'',measureText(s){return {width:s.length*(this.font.startsWith('700')?15:10)};},
+    save(){},restore(){},fillRect(){},fillText(s,x){draw.push([s,x,this.font.slice(0,3)]);}};
+  const draw=[], style={size:20,height:30}, rich=inline.typeset('甲**乙==丙==**丁',{family:'test'},{highlight:'#aaa'});
+  assert.equal(rich.measure(ctx,rich.text,style,0),50);
+  const one={text:'甲乙'},two={text:'丙丁'};
+  rich.decorate(two,rich.decorate(one,0));
+  one.paintText(ctx,0,15,style);two.paintText(ctx,0,45,style);
+  assert.deepEqual(draw,[['甲',0,'500'],['乙',10,'700'],['丙',0,'700'],['丁',15,'500']]);
+});
+test('five themes and custom retain styled text through page breaks and repeated strings',()=>{
+  const raw='甲==**'+'重要'.repeat(360)+'**==乙';
+  for(const theme of [...Object.keys(require('../src/themes')),'custom']){
+    for(const mode of ['long','pages']){
+      const doc=mockDocument(),model=compose(doc,input(raw),{theme,custom:{},mode,ratio:'1:1'});
+      if(mode==='pages')assert.ok(model.count>1);
+      for(let i=0;i<model.count;i++)model.draw(i);
+      const pieces=doc.text.filter(x=>/[甲乙重要]/.test(x[2]));
+      assert.equal(pieces.map(x=>x[2]).join(''),raw.replace(/[=*]/g,''));
+      assert.ok(pieces.slice(1,-1).every(x=>x[0].startsWith('700')));
+      assert.ok(pieces[0][0].startsWith('500') && pieces.at(-1)[0].startsWith('500'));
+      assert.equal(doc.fills.filter(x=>x[0]===inline.markColor(theme,'#1f1a17')).length,pieces.length-2);
+    }
+  }
+});
+test('tables, quotes, list items, headings, selected links and code fences',()=>{
+  const raw='# ==标题==\n- **列表**\n> ==引用==\n\n|字段|内容|\n|---|---:|\n|**名字**|==文字==|\n\n~~~\n**code** ==raw==\n~~~';
+  const doc=mockDocument();compose(doc,input(raw),{}).draw(0);
+  const all=doc.text.map(x=>x[2]).join('');
+  assert.match(all,/标题.*列表.*引用.*字段内容名字文字/);
+  assert.match(all,/\*\*code\*\* ==raw==/);
+  assert.ok(doc.text.some(x=>x[2]==='名字' && x[0].startsWith('700')));
+  const secret='隐私 ==[公开](https://secret)== %%别带出%%';
+  const chosen=input(secret,[{from:3,to:secret.length}]);
+  assert.equal(inline.parse(chosen.text).text,'公开');
+});

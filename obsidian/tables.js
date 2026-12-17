@@ -1,6 +1,7 @@
 'use strict';
 const {t}=require('./i18n');
 const engine=require('../src/engine');
+const inline=require('./inline');
 const layout=require('../src/layout');
 
 // XZT-OB-010 Only inspect text already filtered for selection and private links.
@@ -58,6 +59,11 @@ function grid(ctx,table,theme,info,body) {
   const width=1080-2*theme.x;
   const size=Math.round(body.size*.86),pad=Math.round(size*.43);
   const step=Math.round(size*1.48),multi=head.length>=3;
+  const cells=new Map();
+  function content(value) {
+    if(!cells.has(value))cells.set(value,inline.typeset(value.replace(/<br\s*\/?>/gi,'\n'),info,theme));
+    return cells.get(value);
+  }
   const font=bold=>engine.font({bold,size},info.family);
   // Reserve space for compact numeric values before distributing the rest.
   const minimum=head.map(()=>3*size+2*pad);
@@ -65,7 +71,9 @@ function grid(ctx,table,theme,info,body) {
   for(const row of [head,...rows]) {
     ctx.font=font(row===head);
     row.forEach((s,i)=>{
-      const measured=Math.ceil(ctx.measureText(s).width)+2*pad;
+      const rich=content(s);
+      s=rich.text;
+      const measured=Math.ceil(rich.measure(ctx,s,{bold:row===head,size},0))+2*pad;
       desired[i]=Math.max(desired[i],Math.min(width*2,measured));
       if(multi && /^[¥￥$€+\-]?\d[\d.,:%/年月日\-]*$/.test(s) && measured<=width*.45)
         numbers[i]=Math.max(numbers[i],measured);
@@ -87,7 +95,20 @@ function grid(ctx,table,theme,info,body) {
   function measure(row) {
     const bold=row===head;
     ctx.font=font(bold);
-    const lines=row.map((value,i)=>layout.wrap(value.replace(/<br\s*\/?>/gi,'\n'),widths[i]-2*pad,s=>ctx.measureText(s).width));
+    const style={bold,size,height:step};
+    const lines=row.map((value,i)=>{
+      const rich=content(value);
+      let cursor=0;
+      const measure=(s,start)=>rich.measure(ctx,s,style,start);
+      return layout.wrap(rich.text,widths[i]-2*pad,measure,0,false,!!rich.spans.length).map(text=>{
+        const line={text};
+        if(rich.spans.length) {
+          cursor=rich.decorate(line,cursor);
+          line.width=measure(text,cursor-text.length);
+        }
+        return line;
+      });
+    });
     const height=2*pad+step*Math.max(1,...lines.map(col=>col.length));
     return {height,paint(c,y){
       const {ink,quote}=theme.palette;
@@ -100,7 +121,18 @@ function grid(ctx,table,theme,info,body) {
       lines.forEach((column,i)=>{
         const dx=align[i]==='center'?widths[i]/2:align[i]==='right'?widths[i]-pad:pad;
         c.textAlign=align[i];
-        column.forEach((line,j)=>c.fillText(line,x+dx,y+height/2+(j-(column.length-1)/2)*step,widths[i]-2*pad));
+        column.forEach((line,j)=>{
+          const cy=y+height/2+(j-(column.length-1)/2)*step;
+          if(!line.paintText) {
+            c.fillText(line.text,x+dx,cy,widths[i]-2*pad);
+            return;
+          }
+          const shift=align[i]==='center'?line.width/2:align[i]==='right'?line.width:0;
+          c.save();
+          c.textAlign='left';
+          line.paintText(c,x+dx-shift,cy,style);
+          c.restore();
+        });
         x+=widths[i];
         if(multi && i<widths.length-1) {
           c.globalAlpha=.13;
@@ -130,10 +162,12 @@ function expand(ctx,blocks,tables,theme,info,size) {
     const g=grid(ctx,table,theme,info,styles.body);
     if(!g || g.header.height>room || g.rows.some(r=>r.height+g.header.height>room)) {
       folded=true;
+      const from=result.length;
       if(!table.rows.length)result.push({kind:'body',text:table.head.join(' · ')});
       for(const row of table.rows)row.forEach((cell,i)=>result.push({
         kind:'body',text:(table.head[i]||t('第')+(i+1)+t('列'))+'：'+(cell||'—'),continuation:i>0
       }));
+      inline.prepare(result.slice(from),info,theme);
       continue;
     }
     const gap=styles.body.gap;
