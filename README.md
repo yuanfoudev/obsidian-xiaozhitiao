@@ -11,6 +11,17 @@ https://github.com/user-attachments/assets/262bce3a-3b74-4ac4-97c7-cca67fbac28e
 - **Copy selection as image** — select text in the editor, right-click and choose this command, then paste in another app. It copies a bitmap without saving a file. If a selection needs review or cannot fit on one canvas, the preview opens instead.
 - **Export note as image…** — click the paper crane in the ribbon, use the editor menu or search for Xiaozhitiao in the command palette. This opens the full note even with text selected.
 
+### Combine separate passages on Mac
+
+To share just the opening question and the final decision from a meeting note:
+
+1. In editing view, drag to select the question.
+2. Scroll to the decision. Hold Option (⌥) while dragging to select it. Repeat to add more passages in the same note.
+3. To remove one passage, hold Option and click once inside its highlight. The other selections stay in place.
+4. Right-click inside a selection and choose Copy selection as image. Paste the result into your chat.
+
+Xiaozhitiao joins the passages in document order, with a blank line between them. It skips everything in between. A plain click clears the selections.
+
 ## Styles and customization
 
 Choose one of five styles or adjust **Custom**. Each preview starts with a long image. Switch to pages for 3:4, 1:1 or 9:16 cards. Copy the current page or save the entire set.
@@ -28,7 +39,7 @@ Choose one of five styles or adjust **Custom**. Each preview starts with a long 
 - Set the image width from 320 to 4096 px. The 1080 px layout scales to the output width without changing line breaks. The custom style saves your colors, font, text size, line height and margins.
 - The default export folder is `~/Downloads/小纸条/`, with one subfolder per batch. A custom folder receives files directly. The folder path stays local to this device. The plugin writes outside your vault if you choose an external folder.
 - An optional author profile and text watermark are stored with plugin preferences in the vault. An avatar is stored as a resized image and may sync with the vault. Check the preview before sharing sensitive material.
-- Designed for text, headings, lists, quotes and Markdown tables. Include the header and separator when selecting a table. Wide rows may be shown as labeled fields. Embeds use placeholders. Equations, HTML and complex formatting may differ from reading view. Preview exports before sharing; filtering is not a redaction tool.
+- Designed for text, headings, lists, quotes and Markdown tables. Include the header and separator when selecting a table. Wide rows may be shown as labeled fields. Embed vault-local PNG, JPEG or static WebP files with `![[image.png]]` or `![caption](images/photo.jpg)`, preferably on separate lines. Images fit the layout without splitting across pages. Inline width hints are ignored. Remote images, images in tables and unsupported embeds use placeholders. Equations, HTML and complex formatting may differ from reading view. Preview exports before sharing; filtering is not a redaction tool.
 - If a long image exceeds the canvas or memory budget, use pages or select less text. The interface follows Obsidian’s language, with Chinese and English available.
 
 ## Build and test

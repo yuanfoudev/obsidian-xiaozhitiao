@@ -24,7 +24,7 @@ function snapshot(view,mode,editor=view?.editor) {
     }
     if(!ranges && (mode==='selection'||mode==='copy')) ranges=[];
   }
-  const source=input(raw,ranges);
+  const source=input(raw,ranges,view.file.path);
   source.title=source.selection?t('小纸条选段'):view.file.basename;
   return source;
 }

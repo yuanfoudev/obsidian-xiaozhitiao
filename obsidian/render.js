@@ -127,6 +127,7 @@ function compose(doc, source, prefs) {
   const margin=pageHeight-(base.unsignedBottom || base.bottom);
   let logicalHeight=long ? Number.MAX_SAFE_INTEGER : {'1:1':1080,'3:4':1440,'9:16':1920}[ratio];
   const theme={...base,top:base.top+above,unsignedBottom:logicalHeight-margin-below-numbers};
+  require('./images').placeImages(blocks,source.images,theme);
   const expanded=parsed.tables.size?tables.expand(ctx,blocks,parsed.tables,theme,info,size):{blocks};
   const fitted=engine.fit(ctx,expanded.blocks,theme,info,size,layout);
   if (!fitted.pages.length) throw Error(t('没有可排版的正文'));

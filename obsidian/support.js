@@ -62,7 +62,7 @@ function preferences(obj) {
 
 // XZT-OB-001 Offsets refer to the original editor buffer, including CRLFs.
 // Omitted ranges mean the full note. An empty selection must never export it.
-function input(raw, ranges) {
+function input(raw, ranges, origin) {
   let start = 0;
   if (/^\uFEFF?---[ \t]*\r?\n/.test(raw)) {
     const head = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?^(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/m.exec(raw);
@@ -131,6 +131,25 @@ function input(raw, ranges) {
     }
   }
   hidden.sort((x,y)=>x.a-y.a || y.b-x.b);
+  // XZT-OB-016 Record references separately, after privacy and selection checks.
+  const attachments=[];
+  let marker='\uE002';
+  while(raw.includes(marker))marker+='\uE003';
+  const literal=[];
+  if(origin && raw.includes('![')){
+    let fence='',begin;
+    for(const m of raw.matchAll(/^.*$/gm)){
+      const line=m[0], edge=/^\s*(```+|~~~+)/.exec(line)?.[1];
+      if(fence){
+        if(edge && edge[0]===fence[0] && edge.length>=fence.length) {
+          literal.push([begin,m.index+line.length]); fence='';
+        }
+      }else if(edge){fence=edge;begin=m.index;}
+      else if(line.includes('\x60') || line.replace(/!\[\[[^\]]+\]\]/g,'').includes('|'))
+        literal.push([m.index,m.index+line.length]);
+    }
+    if(fence)literal.push([begin,raw.length]);
+  }
   let warning=false;
   const selected=spans.map(({from,to})=>{
     const end=Math.min(to,raw.length);
@@ -140,8 +159,17 @@ function input(raw, ranges) {
       if (b<=cursor) continue;
       if (a>cursor) value+=raw.slice(cursor,a);
       if (image && cursor<end) {
-        value+=t('〔嵌入内容〕');
-        warning=true;
+        const complete=origin && from<=a && b<=end && cursor<=a && attachments.length<64;
+        const link=complete && !literal.some(([l,r])=>a>=l && a<r) &&
+          require('./images').target(raw.slice(a,b));
+        if(link) {
+          const key=marker+attachments.length+marker;
+          attachments.push({key,link});
+          value+='\n\n'+key+'\n\n';
+        } else {
+          value+=t('〔嵌入内容〕');
+          warning=true;
+        }
       }
       cursor=b;
     }
@@ -152,10 +180,11 @@ function input(raw, ranges) {
     .replace(/^#{3,6}\s+/gm,'## ').replace(/^\* /gm,'- ')
     .replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/`([^`\n]+)`/g,'$1').trim();
   if (!text) throw Error(t('没有可排版的正文'));
+  const extra=attachments.length?{attachments,origin}:{};
   if(require('./tables').scan(text).partial) {
-    return {text,warning:t('表格不完整，相关内容按文本显示。可连同表头和分隔行一起选择。')+(warning?t('部分内容以占位符显示。'):''),selection:!!ranges};
+    return {...extra,text,warning:t('表格不完整，相关内容按文本显示。可连同表头和分隔行一起选择。')+(warning?t('部分内容以占位符显示。'):''),selection:!!ranges};
   }
-  return {text,warning:warning?t('部分内容按文本或占位符显示，请检查预览'):'',selection:!!ranges};
+  return {...extra,text,warning:warning?t('部分内容按文本或占位符显示，请检查预览'):'',selection:!!ranges};
 }
 
 // XZT-OB-005 A selected folder may be a watched folder or a removable disk.

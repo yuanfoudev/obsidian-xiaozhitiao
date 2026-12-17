@@ -8,6 +8,7 @@ const themes = require('../src/themes');
 const ui = require('../src/controls');
 const pager = require('../src/pager');
 const {compose} = require('./render');
+const {loadImages,releaseImages}=require('./images');
 const {PreferencesTab,authorFields,watermarkFields}=require('./settings');
 const {snapshot,hasSelection}=require('./selection');
 const assets = require('./assets');
@@ -406,6 +407,7 @@ class CardModal extends Modal {
       this.saving=false;
       this.side.inert=this.actions.inert=false;
       if(this.model && !this.closed) this.paint();
+      if(this.closed)releaseImages(this.source);
     }
   }
   onClose() {
@@ -413,6 +415,7 @@ class CardModal extends Modal {
     this.resize?.disconnect();
     this.pager?.destroy();
     if(this.model && !this.saving)this.model.canvas.width=1;
+    if(!this.saving)releaseImages(this.source);
     this.plugin.modals.delete(this);
     if(this.plugin.alive && !this.replaced)this.source.onFinish?.();
     this.contentEl.empty();
@@ -480,6 +483,19 @@ module.exports=class Xiaozhitiao extends Plugin {
     const prefs=source.sample
       ? {...this.prefs,theme:'custom',custom:this.prefs.custom||defaults}
       : this.prefs;
+    const request=Symbol();
+    this.latestExport=request;
+    if(source.attachments)source=await loadImages(source,this.app);
+    let modal;
+    try {
+      if(!this.alive || this.latestExport!==request)return;
+      modal=await this.presentReady(source,mode,doc,prefs,request);
+      return modal;
+    } finally {
+      if(!modal)releaseImages(source);
+    }
+  }
+  async presentReady(source,mode,doc,prefs,request) {
     source={...source,avatarImage:await avatar(doc,prefs.author)};
     if (this.classicAvailable===undefined) {
       const local=['Georgia','PingFangSC-Regular'];
@@ -489,7 +505,7 @@ module.exports=class Xiaozhitiao extends Plugin {
     }
     const faces=await Promise.all([500,700].map(w=>doc.fonts.load(w+' 44px XztSerif','文章')));
     if (faces.some(f=>!f.length)) throw Error(t('未能加载小纸条字体，请重新启用插件'));
-    if (!this.alive) return;
+    if (!this.alive || this.latestExport!==request) return;
     if (mode==='copy') {
       if(!source.selection) throw Error(t('请先选中要导出的文字'));
       let model;
@@ -517,7 +533,7 @@ module.exports=class Xiaozhitiao extends Plugin {
       for(let frame=0;activeDocument!==doc && frame<50;frame++)
         await new Promise(resolve=>win.setTimeout(resolve,16));
     }
-    if(!this.alive)return;
+    if(!this.alive || this.latestExport!==request)return;
     const existing=this.modals.values().next().value;
     if(activeDocument!==doc)throw Error(t('请先回到主窗口再打开预览'));
     if(existing) {

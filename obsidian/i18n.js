@@ -8,6 +8,7 @@ function t(key) {
   return chinese ? key : (Object.hasOwn(en,key) ? en[key] : key);
 }
 const en={
+  "部分本地图片缺失、过大或无法读取，已用占位符代替。": "Some local images are missing, too large, or unreadable. Check the placeholders.",
   "请先回到主窗口再打开预览": "Focus the main window and try again.",
   "请等待图片保存完成": "Wait for the images to finish saving.",
   "。": " ",
