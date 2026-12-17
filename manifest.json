@@ -1,0 +1,9 @@
+{
+  "id": "xiaozhitiao",
+  "name": "Xiaozhitiao",
+  "version": "0.5.3",
+  "minAppVersion": "1.7.7",
+  "description": "Export notes or selected Markdown to images. Copy as image or save a long image or paginated cards with custom styles, author details and watermarks.",
+  "author": "yuanfoudev",
+  "isDesktopOnly": true
+}
