@@ -1,0 +1,46 @@
+# 小纸条 · Xiaozhitiao
+
+[English](./README.md) · 简体中文
+
+把选中的 Markdown 复制为图片，或把整篇笔记导出为 PNG、JPG 长图或一组分页图卡。仅支持 Obsidian 桌面版。排版在本地完成，无需上传笔记。
+
+![含引用和 Markdown 表格的英文笔记预览](./preview.png)
+
+## 使用方法
+
+- 在编辑器中选中文字，右键选择「导出选中内容为图片」，然后到其他应用粘贴。复制的是位图，不会保存文件。选区需要检查或超出单张画布容量时，会先打开预览。
+- 点击侧栏纸鹤、使用编辑器菜单，或在命令面板搜索 Xiaozhitiao，选择「导出为图片…」。即便选中了文字，这个命令也会打开整篇笔记。
+- 选择五种预设风格之一，或调整自定义样式。预览默认显示长图，切换分页后可选 3:4、1:1 或 9:16。可以复制当前页，也可以保存整组图片。
+
+## 从 GitHub 安装
+
+1. 从[最新版本](https://github.com/yuanfoudev/obsidian-xiaozhitiao/releases/latest)下载 `main.js`、`manifest.json` 和 `styles.css`。
+2. 将三个文件放入 `<仓库>/.obsidian/plugins/xiaozhitiao/`。升级时保留已有的 `data.json`。
+3. 重新加载 Obsidian，在「设置 → 第三方插件」中启用 Xiaozhitiao。
+
+## 设置与限制
+
+- 图片宽度可设为 320 至 4096 像素。插件按 1080 像素宽排版，再缩放到输出宽度，换行位置不变。自定义样式会保存颜色、字体、字号、行高和边距。
+- 默认导出到 `~/Downloads/小纸条/`，每批一个子目录。指定目录后，文件直接保存在该目录下。路径只存于当前设备。选择仓库外的目录时，插件会向仓库外写入文件。
+- 可选的作者资料和文字水印随插件设置保存在仓库中。头像会缩小保存，可能随仓库同步。分享敏感内容前请检查预览。
+- 支持正文、标题、列表、引用和 Markdown 表格。选取表格时请包含表头和分隔行。过宽的行可能按字段展示。嵌入内容使用占位符，公式、HTML 和复杂格式可能与阅读视图不同。请检查导出预览，勿依赖过滤功能脱敏。
+- 长图超过画布或内存限制时，请改用分页或缩小选区。界面跟随 Obsidian 的语言设置，支持中文和英文。
+
+## 构建与测试
+
+使用 Node.js 22 或更高版本，无需安装依赖。
+
+```sh
+node --test tests/ob*.test.js
+node scripts/build-obsidian.mjs
+```
+
+安装文件位于 `.build/xiaozhitiao/`。本仓库包含插件及其所需的[小纸条主项目](https://github.com/yuanfoudev/xiaozhitiao)共享渲染源码。构建时从共用 HTML 和 CSS 提取控件和样式。请在 [Issues](https://github.com/yuanfoudev/obsidian-xiaozhitiao/issues) 中附上不含敏感信息的最小复现示例。
+
+代码采用 [MIT](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/LICENSE) 许可。随附的 Noto Serif SC 字体子集采用 [SIL Open Font License](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/src/assets/fonts/OFL.json)。
+
+## 支持项目
+
+如果小纸条帮你省下了排版的时间，欢迎给项目点个 Star。我也会继续开源自己在工作和生活中用得上的小工具。
+
+[给项目点个 Star](https://github.com/yuanfoudev/obsidian-xiaozhitiao) · [关注作者](https://github.com/yuanfoudev)
