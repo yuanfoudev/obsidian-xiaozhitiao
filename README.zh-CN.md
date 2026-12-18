@@ -32,10 +32,12 @@
 
 ### 哪些内容会出现在图里？
 
+- 一级到六级标题按层级排版。正文支持 `*斜体*`、`~~删除线~~` 和反引号包住的行内代码。Obsidian 的双百分号注释会被隐藏。
+- 用 `$E=mc^2$` 写行内公式，或用 `$$\frac{a}{b}$$` 单独显示公式。常用 LaTeX 数学语法由本机 Obsidian 的 MathJax 解析。复制选段时连同两侧的美元符一起选中。无法渲染时请检查预览里的原文和提示。
 - 在同一行写 `==高亮==`、`**加粗**` 或 `==**两者叠加**==`。复制选区时请把两端标记一起选中。自动换行、分页后样式会延续。
 - 库内 PNG、JPEG 和静态 WebP 可用 `![[图片.png]]` 或 `![说明](images/photo.jpg)` 插入，建议每张图独占一行。图片按比例缩放，分页时整张放置，不沿用笔记里的宽度设置。
 - 表格跨页会重复表头。选取表格时请带上表头和分隔行。过宽的行可能按字段展示。
-- 网络图片、表格里的图片及不支持的嵌入内容会显示占位符。公式和 HTML 可能与阅读视图不同，分享前请检查预览。长图超过画布限制时，可以改用分页。
+- 网络图片、表格里的图片及不支持的嵌入内容会显示占位符。复杂公式和 HTML 可能与阅读视图不同，分享前请检查预览。长图超过画布限制时，可以改用分页。
 
 ## 安装与快捷键
 
@@ -49,4 +51,8 @@
 
 可选的署名、缩小后的头像和水印随设置保存在仓库中，可能随仓库同步。分享前请检查图片里有没有私人内容。
 
-[反馈问题](https://github.com/yuanfoudev/obsidian-xiaozhitiao/issues) · [给项目点个 Star](https://github.com/yuanfoudev/obsidian-xiaozhitiao) · [关注作者](https://github.com/yuanfoudev) · [开发与贡献](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/CONTRIBUTING.md)
+## 一起改进小纸条
+
+哪一段笔记导出来和你想的不一样？欢迎[提建议或反馈问题](https://github.com/yuanfoudev/obsidian-xiaozhitiao/issues)，贴一小段去掉私人信息的 Markdown 和你期待的效果。排版改进、测试样例、文档和翻译都欢迎[提交 PR](https://github.com/yuanfoudev/obsidian-xiaozhitiao/pulls)。[查看贡献指南](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/CONTRIBUTING.md)
+
+[给项目点个 Star](https://github.com/yuanfoudev/obsidian-xiaozhitiao) · [关注作者](https://github.com/yuanfoudev)

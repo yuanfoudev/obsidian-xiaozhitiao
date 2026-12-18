@@ -1,6 +1,6 @@
 'use strict';
 const {t,setLanguage}=require('./i18n');
-const { getLanguage, Plugin, Setting, Modal, MarkdownView, Notice, setIcon, addIcon } = require('obsidian');
+const { loadMathJax, getLanguage, Plugin, Setting, Modal, MarkdownView, Notice, setIcon, addIcon } = require('obsidian');
 const { clipboard, nativeImage, shell } = require('electron');
 const { homedir } = require('node:os');
 const path = require('node:path');
@@ -488,6 +488,8 @@ module.exports=class Xiaozhitiao extends Plugin {
     if(source.attachments)source=await loadImages(source,this.app);
     let modal;
     try {
+      if(!this.alive || this.latestExport!==request)return;
+      if(source.text.includes('$'))source=await require('./math').load(source,doc,loadMathJax);
       if(!this.alive || this.latestExport!==request)return;
       modal=await this.presentReady(source,mode,doc,prefs,request);
       return modal;

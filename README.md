@@ -32,10 +32,12 @@ Click the paper crane in the left ribbon or choose `Xiaozhitiao: Export note as 
 
 ### What appears in the image?
 
+- Use six heading levels, `*italics*`, `~~strikethrough~~` and backticks for inline code. Obsidian comments between double percent signs are hidden.
+- Write inline math as `$E=mc^2$` or a centered equation as `$$\frac{a}{b}$$`. Common LaTeX math runs locally using Obsidian’s MathJax. Include the dollar signs when selecting a formula. Check the preview for a warning and the original text if conversion fails.
 - Use `==highlight==`, `**bold**` or `==**both**==` on one source line. Include both markers when selecting text. Formatting carries across automatic line and page breaks.
 - Embed a PNG, JPEG or static WebP from your vault with `![[image.png]]` or `![caption](images/photo.jpg)`. Give each image its own line. It scales to fit one page and keeps its proportions. Width hints are ignored.
 - Table headers repeat across pages. Select the header and separator along with the rows. Very wide rows may appear as labeled fields.
-- Remote images, images inside tables and unsupported embeds appear as placeholders. Equations and HTML may look different. Check the preview before sharing. If a long image exceeds the canvas limit, switch to pages.
+- Remote images, images inside tables and unsupported embeds appear as placeholders. Complex equations and HTML may look different. Check the preview before sharing. If a long image exceeds the canvas limit, switch to pages.
 
 ## Install on desktop
 
@@ -49,4 +51,8 @@ Rendering runs locally. The plugin does not upload your notes. Each export gets 
 
 Your optional byline, resized avatar and watermark are stored in the vault and may sync with it. Review sensitive content before sharing.
 
-[Report a problem](https://github.com/yuanfoudev/obsidian-xiaozhitiao/issues) · [Star on GitHub](https://github.com/yuanfoudev/obsidian-xiaozhitiao) · [Follow @yuanfoudev](https://github.com/yuanfoudev) · [Build and contribute](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/CONTRIBUTING.md)
+## Help improve Xiaozhitiao
+
+Did a passage come out differently than you expected? [Share an idea or report a problem](https://github.com/yuanfoudev/obsidian-xiaozhitiao/issues) with a short, anonymized Markdown example and the result you wanted. We welcome [pull requests](https://github.com/yuanfoudev/obsidian-xiaozhitiao/pulls) for rendering fixes, test cases, documentation and translations. [Read the contribution guide](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/CONTRIBUTING.md).
+
+[Star on GitHub](https://github.com/yuanfoudev/obsidian-xiaozhitiao) · [Follow @yuanfoudev](https://github.com/yuanfoudev)

@@ -175,9 +175,9 @@ function input(raw, ranges, origin) {
     }
     return value+(cursor<end ? raw.slice(cursor,end) : '');
   }).join('\n\n');
-  warning ||= /^(?:\s*```|\s*\$\$|\s*>\s*\[!)/m.test(selected);
+  warning ||= /^(?:\s*```|\s*>\s*\[!)/m.test(selected);
   const text=selected
-    .replace(/^#{3,6}\s+/gm,'## ').replace(/^\* /gm,'- ').trim();
+    .replace(/^\* /gm,'- ').trim();
   if (!text) throw Error(t('没有可排版的正文'));
   const extra=attachments.length?{attachments,origin}:{};
   if(require('./tables').scan(text).partial) {

@@ -95,15 +95,16 @@ function grid(ctx,table,theme,info,body) {
   function measure(row) {
     const bold=row===head;
     ctx.font=font(bold);
-    const style={bold,size,height:step};
+
     const lines=row.map((value,i)=>{
-      const rich=content(value);
+      const rich=content(value),style={bold,size,height:step,maxWidth:widths[i]-2*pad};
       let cursor=0;
       const measure=(s,start)=>rich.measure(ctx,s,style,start);
       return layout.wrap(rich.text,widths[i]-2*pad,measure,0,false,!!rich.spans.length).map(text=>{
         const line={text};
         if(rich.spans.length) {
           cursor=rich.decorate(line,cursor);
+          line.style=style;
           line.width=measure(text,cursor-text.length);
         }
         return line;
@@ -130,7 +131,7 @@ function grid(ctx,table,theme,info,body) {
           const shift=align[i]==='center'?line.width/2:align[i]==='right'?line.width:0;
           c.save();
           c.textAlign='left';
-          line.paintText(c,x+dx-shift,cy,style);
+          line.paintText(c,x+dx-shift,cy,line.style);
           c.restore();
         });
         x+=widths[i];

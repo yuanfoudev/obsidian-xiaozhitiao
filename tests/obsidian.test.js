@@ -72,7 +72,7 @@ function mockDocument(){
     scale(...args){scales.push(args);},
     rotate(angle){rotations.push(angle);},
     clip(){}, translate(){},
-    measureText(s){return {width:Array.from(s).length*parseFloat(this.font.split(' ')[1])};},
+    measureText(s){return {width:Array.from(s).length*parseFloat(this.font.split(' ').find(v=>v.endsWith('px')))};},
     fillRect(...args){fills.push([this.fillStyle,...args]);},
     fillText(...args){text.push([this.font,this.fillStyle,...args]);},
     createLinearGradient(){return {addColorStop(){}};},
@@ -387,7 +387,9 @@ test('paired inline marks, nested styles, literals and code',()=>{
   for(const text of ['a == b && x == y','a==b && c==d','===','**未完','==缺一端','==第一行\n第二行==','===x===']){
     assert.deepEqual(inline.parse(text),{text,spans:[]});
   }
-  assert.deepEqual(inline.parse('\x60==a== **b**\x60 \\==c\\=='),{text:'==a== **b** ==c==',spans:[]});
+  const literal=inline.parse('\x60==a== **b**\x60 \\==c\\==');
+  assert.equal(literal.text,'==a== **b** ==c==');
+  assert.deepEqual(literal.spans.map(x=>[x.code,x.bold,x.highlight]),[[true,false,false]]);
 });
 test('XZT-OB-017: measurements and drawing use the same fonts even across wraps',()=>{
   const ctx={font:'',measureText(s){return {width:s.length*(this.font.startsWith('700')?15:10)};},
@@ -424,4 +426,51 @@ test('tables, quotes, list items, headings, selected links and code fences',()=>
   const secret='隐私 ==[公开](https://secret)== %%别带出%%';
   const chosen=input(secret,[{from:3,to:secret.length}]);
   assert.equal(inline.parse(chosen.text).text,'公开');
+});
+
+const math=require('../obsidian/math');
+test('XZT-OB-018: inline and display TeX skip prices, code and comments',async()=>{
+  const raw='123 美元 $123 和 $45，\\$20，行内 $a_b$。\n\x60$x$\x60\n~~~\n$code$\n~~~\n%%$hidden$%%\n$$\n\\frac{1}{2}\n$$';
+  const seen=[];
+  const out=await math.prepare(input(raw),async (tex,display)=>{seen.push([tex,display]);return {w:10,h:10};});
+  assert.deepEqual(seen,[['a_b',false],['\\frac{1}{2}',true]]);
+  assert.match(out.text,/\$123 和 \$45/);
+  assert.doesNotMatch(out.text,/hidden/);
+  assert.equal(out.math.size,2);
+});
+test('blocked and malformed TeX show the original expression and warn',async()=>{
+  const bad=['\\require{html}','\\href{https://example.org}{x}','\\includegraphics{outside.png}','\\def\\a{b}'];
+  for(const value of bad)assert.throws(()=>math.check(value));
+  const out=await math.prepare(input('未渲染 $x_1$'),async()=>{throw Error('invalid')});
+  assert.ok(out.warning);
+  assert.equal(inline.parse(out.text).text,'未渲染 $x_1$');
+});
+test('math is atomic, uses one conversion per expression, and excludes unselected content',async()=>{
+  let calls=0,draws=0;
+  const raw='$hidden$\n%%hidden%%\n选中 $a^2$ 与 $a^2$。\n\n$$b$$\n\n| 变量 | 示例 |\n|---|---|\n| a | $a^2$ |';
+  const src=await math.prepare(input(raw,[{from:raw.indexOf('选中'),to:raw.length}]),async(tex,display)=>{
+    calls++;assert.ok(!tex.includes('hidden'));
+    return {w:300,h:120,em:80,display,paint(){draws++;}};
+  });
+  assert.equal(calls,2);
+  for(const theme of Object.keys(require('../src/themes'))){
+    const doc=mockDocument(),m=compose(doc,src,{theme,mode:'pages',ratio:'1:1'});
+    for(let i=0;i<m.count;i++)m.draw(i);
+    assert.doesNotMatch(doc.text.map(t=>t[2]).join(''),/[\ue100-\uf8ff]|hidden/);
+  }
+  assert.equal(draws,20);
+});
+test('menu styles cover six heading sizes, italics, code and strike without treating snake_case as italics',()=>{
+  const raw=Array.from({length:6},(_,i)=>'#'.repeat(i+1)+' 标题'+(i+1)).join('\n')+'\n*斜体* 和 _强调_ ~~取消~~ \x60x_y\x60 file_name_id';
+  for(const theme of Object.keys(require('../src/themes'))){
+    const doc=mockDocument();compose(doc,input(raw),{theme}).draw(0);
+    const sizes=doc.text.filter(t=>t[2].startsWith('标题')).map(t=>parseFloat(t[0].split(' ')[1]));
+    assert.equal(sizes.length,6);
+    assert.ok(sizes.every((s,i)=>!i||sizes[i-1]>s),theme);
+    assert.ok(doc.text.some(t=>t[0].startsWith('italic')&&t[2]==='斜体'));
+    assert.ok(doc.text.some(t=>t[0].includes('Menlo')&&t[2]==='x_y'));
+    assert.ok(doc.text.some(t=>t[2]==='取消'));
+    assert.ok(inline.parse('~~取消~~').spans[0].strike);
+    assert.equal(inline.parse('file_name_id').text,'file_name_id');
+  }
 });

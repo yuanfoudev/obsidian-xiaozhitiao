@@ -108,7 +108,28 @@ function compose(doc, source, prefs) {
   const info={name:'',avatar:null,alignTop:long,family:key==='custom'?fonts[custom.font]:fonts.serif};
   const tables=require('./tables');
   const parsed=tables.scan(source.text);
-  const blocks=layout.parse(parsed.plain).blocks;
+  // Keep heading depth in the desktop renderer without altering mobile layout.
+  const levels=[];
+  let first=true,fence='';
+  const normalized=parsed.plain.split(/\r?\n/).map(line=>{
+    const trimmed=line.trim(),edge=/^(\x60{3,}|~{3,})/.exec(trimmed)?.[1];
+    if(edge) {
+      if(!fence)fence=edge;
+      else if(edge.startsWith(fence))fence='';
+    }
+    if(!trimmed)return line;
+    const title=first;
+    first=false;
+    const heading=/^(#{1,6})[ \t]+(.+)$/.exec(trimmed);
+    if(!heading)return line;
+    if(fence)return '\u200b'+line;
+    levels.push(heading[1].length);
+    return (title && heading[1]==='#'?'# ':'## ')+heading[2];
+  }).join('\n');
+  const blocks=layout.parse(normalized).blocks;
+  info.math=source.math;
+  let headingIndex=0;
+  for(const block of blocks)if(block.kind==='title'||block.kind==='heading')block.depth=levels[headingIndex++];
   if (!blocks.length) throw Error(t('没有可排版的正文'));
   const title=showFilename && !source.selection && source.title?.trim();
   if (title && title!==blocks[0].text) {
@@ -129,6 +150,16 @@ function compose(doc, source, prefs) {
   let logicalHeight=long ? Number.MAX_SAFE_INTEGER : {'1:1':1080,'3:4':1440,'9:16':1920}[ratio];
   const theme={...base,top:base.top+above,unsignedBottom:logicalHeight-margin-below-numbers};
   theme.highlight=inline.markColor(key,theme.palette.ink);
+  theme.codePaper=theme.palette.ink+'1A';
+  const factor=size==='small' ? 0.85 : size==='large' ? 1.25 : 1;
+  info.fontScale=factor;
+  for(const block of blocks) {
+    if(block.kind!=='heading'||!block.depth)continue;
+    const base=block.depth===1?theme.styles.title:theme.styles.heading;
+    const ratio=factor*(1-Math.max(0,block.depth-2)*.065);
+    block.style={...base,size:base.size*ratio,height:base.height*ratio,gap:theme.styles.heading.gap};
+  }
+  require('./math').place(blocks,theme,info);
   inline.prepare(blocks,info,theme);
   require('./images').placeImages(blocks,source.images,theme);
   const expanded=parsed.tables.size?tables.expand(ctx,blocks,parsed.tables,theme,info,size):{blocks};

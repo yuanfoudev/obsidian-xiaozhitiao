@@ -5,7 +5,8 @@ const engine=require('../src/engine');
 // within a line. Unbalanced runs, comparisons with spaces and code stay literal.
 function parse(value) {
   const tokens=[], stack=[];
-  const pattern=/\\(?:==|\*\*|\x60|\\)|\x60+|={2,}|\*{2,}|\n/g;
+  const pattern=/\\(?:==|\*{1,2}|_{1,2}|~~|\x60|\\)|\x60+|={2,}|\*+|_+|~{2,}|[\ue100-\uf8ff]|\n/g;
+  const markers={'==':'highlight','**':'bold','__':'bold','*':'italic','_':'italic','~~':'strike'};
   let last=0;
   for(let match;(match=pattern.exec(value));) {
     const s=match[0], i=match.index;
@@ -20,20 +21,20 @@ function parse(value) {
       if(end<0 || value.slice(i,end).includes('\n'))continue;
       part=value.slice(i+s.length,end);
       pattern.lastIndex=end+s.length;
-    } else if(s.length!==2)continue;
+    } else if(!markers[s] && !/[\ue100-\uf8ff]/.test(s))continue;
     // Avoid treating compact comparisons (a==b && c==d) as emphasis.
-    if(s==='==' && /\w/.test(value[i-1]||'') && /\w/.test(value[i+2]||''))continue;
+    if((s==='==' || s[0]==='_') && /\w/.test(value[i-1]||'') && /\w/.test(value[pattern.lastIndex]||''))continue;
     if(i>last)tokens.push({part:value.slice(last,i)});
-    const token={part};
+    const token={part,code:s[0]==='\x60'};
     tokens.push(token);
     last=pattern.lastIndex;
-    if(s==='==' || s==='**'){
-      const flag=s==='=='?'highlight':'bold';
-      if(stack.at(-1)?.flag===flag && i>0 && !/\s/.test(value[i-1])){
+    if(markers[s]){
+      const flag=markers[s];
+      if(stack.at(-1)?.delimiter===s && i>0 && !/\s/.test(value[i-1])){
         stack.pop().token.open=flag;
         token.close=flag;
       }else if(last<value.length && !/\s/.test(value[last]) && !stack.some(x=>x.flag===flag)){
-        stack.push({flag,token});
+        stack.push({flag,token,delimiter:s});
       }
     }
   }
@@ -47,7 +48,8 @@ function parse(value) {
     else if(token.part) {
       const start=text.length;
       text+=token.part;
-      if(active.bold || active.highlight)spans.push({start,end:text.length,...active});
+      if(token.code || Object.values(active).some(Boolean) || /^[\ue100-\uf8ff]$/.test(token.part))
+        spans.push({start,end:text.length,...active,...(token.code?{code:true}:{})});
     }
   }
   return {text,spans};
@@ -69,18 +71,25 @@ function typeset(raw,info,theme) {
     function piece(to,span) {
       if(to<=pos)return;
       const part=line.slice(pos-start,to-start);
-      ctx.font=engine.font({bold:style.bold || span?.bold,size:style.size},info.family);
-      const w=ctx.measureText(part).width;
+      const eq=info.math?.get(part);
+      const fontSize=span?.code?style.size*.91:style.size;
+      ctx.font=(span?.italic?'italic ':'')+engine.font({bold:style.bold || span?.bold,size:fontSize},
+        span?.code?'Menlo, Consolas, monospace':info.family);
+      const limit=style.maxWidth??(1080-2*theme.x-(style.indent||0)-(style.right||0));
+      const scale=eq && Math.min(style.size/eq.em,style.height*.94/eq.h,limit/eq.w);
+      const w=eq?eq.w*scale:ctx.measureText(part).width;
       if(x!==undefined) {
-        if(span?.highlight) {
+        if(span?.highlight || span?.code) {
           ctx.save();
           ctx.shadowBlur=0;
-          ctx.fillStyle=theme.highlight;
+          ctx.fillStyle=span.highlight?theme.highlight:theme.codePaper;
           const height=Math.min(style.height,style.size*1.16);
           ctx.fillRect(x+width,y-height/2,w,height);
           ctx.restore();
         }
-        ctx.fillText(part,x+width,y);
+        if(eq)eq.paint(ctx,x+width,y-eq.h*scale/2,scale,ctx.fillStyle);
+        else ctx.fillText(part,x+width,y);
+        if(span?.strike)ctx.fillRect(x+width,y-style.size*.045,w,Math.max(1,style.size*.055));
       }
       pos=to;
       width+=w;
@@ -117,7 +126,7 @@ function prepare(blocks,info,theme) {
       else if(edge.startsWith(fence))fence='';
       continue;
     }
-    if(fence || !/==|\*\*|\x60/.test(block.text))continue;
+    if(fence || !/==|\*|_|~~|\x60|[\ue100-\uf8ff]/.test(block.text))continue;
     const rich=typeset(block.text,info,theme);
     block.text=rich.text;
     if(rich.spans.length)Object.assign(block,rich);
