@@ -10,7 +10,7 @@
   background:#f8f5ee; color:var(--ink); padding:0; overflow:hidden;
   border:1px solid var(--line); border-radius:17px; font-family:var(--font-interface);
 }
-.xzt-modal .modal-header,.xzt-modal [hidden]{display:none!important}
+.modal.xzt-modal .modal-header,.modal.xzt-modal .modal-content [hidden]{display:none}
 .xzt-modal .modal-close-button{color:#766b62;top:14px;right:14px;z-index:1}
 .xzt-modal .modal-content{height:100%;display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0}
 .xzt-modal button:not(.modal-close-button){box-shadow:none;cursor:pointer;min-width:0;-webkit-app-region:no-drag}
@@ -54,7 +54,7 @@
   inset:0 12% auto auto;width:12%;height:21%;border-radius:0;background:#bcb5cb;
   clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
 }
-.xzt-mark-control .slider-value{display:none!important}
+.setting-item-control.xzt-mark-control .slider-value{display:none}
 .xzt-mark-control .xzt-reading{min-width:4.5em;font-variant-numeric:tabular-nums;text-align:right;color:var(--text-normal)}
 .xzt-mark-control input[type=range]{max-width:55%;min-width:60px}
 .xzt-mark-preview{margin:16px 0 24px}
@@ -67,7 +67,6 @@
 .xzt-modes{display:flex;width:148px;gap:2px;background:#e8e1d8;padding:2px;border-radius:11px}
 .xzt-modes button{flex:1;color:#675f57;font-size:13px;height:31px;background:none;border:0;border-radius:9px;padding:0}
 .xzt-modes [aria-pressed=true]{background:#fffefa;color:var(--rust);font-weight:600;box-shadow:0 1px 3px #30292020}
-.xzt-side .xzt-extra,.xzt-side .xzt-basic{display:contents}
 .xzt-side .setting-item,.xzt-field,.xzt-pair label{border-top:1px solid var(--line)}
 .xzt-overflow{max-width:32em;margin:auto;text-align:center;line-height:1.7;color:var(--text-muted)}
 .xzt-form{margin:4px 0;border-bottom:1px solid var(--line)}
@@ -132,17 +131,17 @@
   scrollbar-color:#bdb4aa transparent;
 }
 /* Obsidian resets padding on first/last rows inside each dynamic group. */
-.xzt-modal .xzt-side .xzt-panel .setting-item{
-  align-items:center!important;
-  padding-block:10px!important;
-  margin-block:0!important;
+.modal.xzt-modal .xzt-side .xzt-panel .setting-item{
+  align-items:center;
+  padding-block:10px;
+  margin-block:0;
   min-height:56px;
-  border-top:1px solid var(--line)!important;
+  border-top:1px solid var(--line);
 }
 .xzt-modal .xzt-side .xzt-panel .setting-item-info,
 .xzt-modal .xzt-side .xzt-panel .setting-item-control{margin-block:0;padding-block:0;align-items:center}
 @media(max-width:990px),(max-height:880px){
-  .xzt-modal .xzt-side .xzt-panel .setting-item{min-height:52px}
+  .modal.xzt-modal .xzt-side .xzt-panel .setting-item{min-height:52px}
 }
 .xzt-width{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;font-size:var(--font-ui-small)}
 .xzt-width input[type=number]{width:84px}

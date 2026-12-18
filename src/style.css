@@ -5,7 +5,7 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; color: #302920; background: #f6f3ed;
   font: 16px/1.55 "PingFang SC", sans-serif;
-  padding-top: 24px;
+  padding: 24px 0 0;
   padding-top: var(--content-top, var(--safe-area-inset-top, env(safe-area-inset-top, 24px)));
   padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
@@ -134,7 +134,7 @@ button:focus:not(:focus-visible) { outline: none; }
 #result:not([hidden]) { display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; right: 0; padding: 24px 0 0; padding-top: var(--content-top, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); padding-bottom: 0; padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px)); padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px)); }
 #result header { flex: none; position: relative; height: 44px; justify-content: center; margin: 0; }
 #back { position: absolute; left: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
-#count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#count { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; white-space: nowrap; }
 #dots { flex: none; display: flex; justify-content: center; gap: 6px; padding: 0 10px 12px; }
 #dots span { width: 6px; height: 6px; border-radius: 3px; background: #d3cec7; }
 #dots span:first-child:nth-last-child(n+16), #dots span:first-child:nth-last-child(n+16) ~ span { display: none; }

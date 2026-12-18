@@ -1,0 +1,8 @@
+{
+  "name": "xiaozhitiao",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-obsidian.mjs --root",
+    "test": "node --test"
+  }
+}

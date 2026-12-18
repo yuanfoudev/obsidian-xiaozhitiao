@@ -5,7 +5,8 @@ import {fileURLToPath} from 'node:url';
 const root = fileURLToPath(new URL('../',import.meta.url));
 const read = file=>readFile(resolve(root,file),'utf8');
 const manifest = JSON.parse(await read('manifest.json'));
-const out = resolve(root,'.build',manifest.id);
+// The community verifier expects main.js beside manifest.json.
+const out = process.argv.includes('--root') ? root : resolve(root,'.build',manifest.id);
 const modules = ['obsidian/i18n','src/themes','src/layout','src/engine','src/controls','src/pager','obsidian/math','obsidian/inline','obsidian/tables','obsidian/images','obsidian/support','obsidian/render','obsidian/selection','obsidian/settings','obsidian/assets','obsidian/main'];
 const native = new Set(['obsidian','electron','node:path','node:os','node:fs/promises']);
 const parts = ['/*!\n'+(await read('LICENSE')).trim()+'\n*/','"use strict";','const xztModules = Object.create(null);'];
@@ -65,5 +66,5 @@ for (const [weight,name] of [[500,'Medium'],[700,'Bold']]) {
 await mkdir(out,{recursive:true});
 await writeFile(resolve(out,'main.js'),parts.join('\n'));
 await writeFile(resolve(out,'styles.css'),css);
-await copyFile(resolve(root,'manifest.json'),resolve(out,'manifest.json'));
+if (out !== root) await copyFile(resolve(root,'manifest.json'),resolve(out,'manifest.json'));
 console.log(out);

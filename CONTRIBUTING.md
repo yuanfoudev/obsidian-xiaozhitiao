@@ -15,6 +15,8 @@ node --test tests/ob*.test.js
 node scripts/build-obsidian.mjs
 ```
 
+For verification, run `npm run build` in a clean checkout. It writes `main.js` and `styles.css` next to the existing manifest. The direct Node command above keeps the working directory clean.
+
 The installable files are in `.build/xiaozhitiao/`. This repository contains the plugin and the shared rendering sources it needs from [Xiaozhitiao](https://github.com/yuanfoudev/xiaozhitiao). The build extracts controls and styles from the shared HTML and CSS. Report bugs in [Issues](https://github.com/yuanfoudev/obsidian-xiaozhitiao/issues) with a minimal, non-sensitive example.
 
 Code is licensed under [MIT](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/LICENSE). Bundled Noto Serif SC font subsets are distributed under the [SIL Open Font License](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/src/assets/fonts/OFL.json).
@@ -27,7 +29,7 @@ Code is licensed under [MIT](https://github.com/yuanfoudev/obsidian-xiaozhitiao/
 
 ## 构建与测试
 
-使用 Node.js 22 或更高版本，无需安装依赖。
+使用 Node.js 22 或更高版本，无需安装依赖。在干净的插件仓库中运行 `npm run build` 可在根目录复建 `main.js` 和 `styles.css`。日常开发使用下方命令，产物单独存放。
 
 ```sh
 node --test tests/ob*.test.js
