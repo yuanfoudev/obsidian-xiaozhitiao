@@ -69,7 +69,15 @@ function input(raw, ranges, origin) {
     if (!head) throw Error(t('请先补全笔记开头的属性分隔线'));
     start = head[0].length;
   }
-  const spans = ranges ?? [{from:0,to:raw.length}];
+  // XZT-OB-EXCERPT-001: normalize offsets before privacy filtering. Adjacent
+  // or overlapping selections must never duplicate text or split a token.
+  const spans=[];
+  for(const {from,to} of ranges ? [...ranges].sort((a,b)=>a.from-b.from) : [{from:0,to:raw.length}]) {
+    if(ranges && from>=to)continue;
+    const last=spans.at(-1);
+    if(last && from<=last.to)last.to=Math.max(last.to,to);
+    else spans.push({from,to});
+  }
   if (!spans.length) throw Error(t('请先选中要导出的文字'));
   // Resolve hidden ranges before slicing, including selections inside a URL.
   const hidden = [];
@@ -151,7 +159,18 @@ function input(raw, ranges, origin) {
     if(fence)literal.push([begin,raw.length]);
   }
   let warning=false;
-  const selected=spans.map(({from,to})=>{
+  // Only inspect gaps for visibility. Never resolve an omitted attachment
+  // or propagate its path, placeholder, or warning to the selected output.
+  function visibleGap(cursor,end) {
+    for(const {a,b,image} of hidden) {
+      if(a>=end)break;
+      if(b<=cursor)continue;
+      if(image || /\S/.test(raw.slice(cursor,a)))return true;
+      cursor=b;
+    }
+    return cursor<end && /\S/.test(raw.slice(cursor,end));
+  }
+  function excerpt({from,to}) {
     const end=Math.min(to,raw.length);
     let cursor=Math.max(from,start), value='';
     for (const {a,b,image} of hidden) {
@@ -174,12 +193,21 @@ function input(raw, ranges, origin) {
       cursor=b;
     }
     return value+(cursor<end ? raw.slice(cursor,end) : '');
-  }).join('\n\n');
-  warning ||= /^(?:\s*```|\s*>\s*\[!)/m.test(selected);
-  const text=selected
-    .replace(/^\* /gm,'- ').trim();
+  }
+  const excerpts=[];
+  let previous;
+  for(const span of spans) {
+    const value=excerpt(span).replace(/^\* /gm,'- ').trim();
+    if(!value)continue;
+    if(!previous || visibleGap(previous.to,span.from))excerpts.push(value);
+    else excerpts[excerpts.length-1]+='\n\n'+value;
+    previous=span;
+  }
+  const text=excerpts.join('\n\n');
+  warning ||= /^(?:\s*```|\s*>\s*\[!)/m.test(text);
   if (!text) throw Error(t('没有可排版的正文'));
   const extra=attachments.length?{attachments,origin}:{};
+  if(excerpts.length>1)extra.excerpts=excerpts;
   if(require('./tables').scan(text).partial) {
     return {...extra,text,warning:t('表格不完整，相关内容按文本显示。可连同表头和分隔行一起选择。')+(warning?t('部分内容以占位符显示。'):''),selection:!!ranges};
   }

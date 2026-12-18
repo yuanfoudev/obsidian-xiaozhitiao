@@ -72,7 +72,7 @@ function mockDocument(){
     scale(...args){scales.push(args);},
     rotate(angle){rotations.push(angle);},
     clip(){}, translate(){},
-    measureText(s){return {width:Array.from(s).length*parseFloat(this.font.split(' ').find(v=>v.endsWith('px')))};},
+    measureText(s){return {actualBoundingBoxLeft:-4,actualBoundingBoxRight:36,actualBoundingBoxAscent:19,actualBoundingBoxDescent:-13,width:Array.from(s).length*parseFloat(this.font.split(' ').find(v=>v.endsWith('px')))};},
     fillRect(...args){fills.push([this.fillStyle,...args]);},
     fillText(...args){text.push([this.font,this.fillStyle,...args]);},
     createLinearGradient(){return {addColorStop(){}};},
@@ -392,7 +392,7 @@ test('paired inline marks, nested styles, literals and code',()=>{
   assert.deepEqual(literal.spans.map(x=>[x.code,x.bold,x.highlight]),[[true,false,false]]);
 });
 test('XZT-OB-017: measurements and drawing use the same fonts even across wraps',()=>{
-  const ctx={font:'',measureText(s){return {width:s.length*(this.font.startsWith('700')?15:10)};},
+  const ctx={font:'',measureText(s){return {actualBoundingBoxLeft:-4,actualBoundingBoxRight:36,actualBoundingBoxAscent:19,actualBoundingBoxDescent:-13,width:s.length*(this.font.startsWith('700')?15:10)};},
     save(){},restore(){},fillRect(){},fillText(s,x){draw.push([s,x,this.font.slice(0,3)]);}};
   const draw=[], style={size:20,height:30}, rich=inline.typeset('甲**乙==丙==**丁',{family:'test'},{highlight:'#aaa'});
   assert.equal(rich.measure(ctx,rich.text,style,0),50);
@@ -472,5 +472,68 @@ test('menu styles cover six heading sizes, italics, code and strike without trea
     assert.ok(doc.text.some(t=>t[2]==='取消'));
     assert.ok(inline.parse('~~取消~~').spans[0].strike);
     assert.equal(inline.parse('file_name_id').text,'file_name_id');
+  }
+});
+
+test('excerpt ellipsis follows the next visible row across all themes and page ratios',()=>{
+  const {compose}=require('../obsidian/render');
+  for(const theme of Object.keys(require('../src/themes')))for(const ratio of ['long','1:1','3:4','9:16']){
+    const a='首段\n'.repeat(30),b='最后决定',raw=a+'删去'+b;
+    const src=input(raw,[{from:0,to:a.length},{from:a.length+2,to:raw.length}]);
+    const doc=mockDocument();
+    doc.createElement().getContext().arc=(x,y,r)=>assert.notEqual(r,6);
+    const m=compose(doc,src,{theme,ratio,mode:ratio==='long'?'long':'pages'});
+    let total=0;
+    for(let i=0;i<m.count;i++){
+      doc.text.length=0;
+      m.draw(i);
+      const next=doc.text.find(row=>row[2]===b);
+      const dots=doc.text.filter(row=>row[2]==='…');
+      assert.equal(dots.length,next?1:0,theme+ratio);
+      if(next){
+        assert.equal(dots[0][0],next[0]);
+        assert.equal(dots[0][3],520);
+        assert.ok(next[4]>dots[0][4]);
+      }
+      total+=dots.length;
+      assert.doesNotMatch(JSON.stringify(doc.text),/删去|[\ue000-\uf8ff]/);
+    }
+    assert.equal(total,1);
+  }
+});
+
+test('excerpt boundary stays attached to a tall image, display math and multi-page tables',async()=>{
+  const {compose}=require('../obsidian/render');
+  const table='姓名|票数\n---|---\n'+Array.from({length:35},(_,i)=>'人'+i+'|'+i).join('\n');
+  const pieces=['问题','![[portrait.png]]','$$a$$',table,'项目|结论\n---|---\n事项|通过'];
+  const raw=pieces.join('\n隐去\n');
+  let s=input(raw,pieces.map(part=>({from:raw.indexOf(part),to:raw.indexOf(part)+part.length})),'minutes.md');
+  s.images=new Map([[s.attachments[0].key,{width:50,height:2000}]]);
+  const eq=[];
+  s=await require('../obsidian/math').prepare(s,async()=>({display:true,w:10,h:900,em:1,paint(c,x,y){eq.push(y);}}));
+  const doc=mockDocument();
+  const m=compose(doc,s,{mode:'pages',ratio:'1:1',theme:'easy',pageNumbers:true});
+  let count=0;
+  for(let i=0;i<m.count;i++){
+    doc.text.length=doc.images.length=eq.length=0;
+    m.draw(i);
+    const dots=doc.text.filter(r=>r[2]==='…').map(r=>r[4]);
+    const rows=doc.text.filter(r=>['人0','通过'].includes(r[2]));
+    assert.equal(dots.length,rows.length+doc.images.length+eq.length);
+    count+=dots.length;
+    if(doc.images.length)assert.ok(doc.images[0][2]>dots[0]);
+    if(eq.length)assert.ok(eq[0]>dots[0]);
+  }
+  assert.equal(count,4);
+});
+
+test('continuous selection, whitespace and full note render without omission symbols',()=>{
+  const {compose}=require('../obsidian/render');
+  const raw='问题\n\n结论';
+  for(const ranges of [undefined,[{from:0,to:6}],[{from:0,to:2},{from:4,to:6}]]){
+    const doc=mockDocument();
+    doc.createElement().getContext().arc=()=>assert.fail('unexpected dots');
+    compose(doc,input(raw,ranges),{theme:'yuanfou'}).draw(0);
+    assert.deepEqual(doc.text.map(row=>row[2]),['问题','结论']);
   }
 });

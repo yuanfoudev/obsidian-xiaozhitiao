@@ -45,3 +45,30 @@ test('表格内嵌图片和转义标签不会带出链接地址，单选数据�
   }
   assert.match(input('C|D\n---|---\nA|B',[{from:12,to:15}]).warning,/不完整/);
 });
+
+test('XZT-OB-EXCERPT-001: reversed, overlapping and cancelled ranges use visible gaps only',()=>{
+  const sample='甲乙丙丁戊己庚';
+  function pick(...pairs) {
+    return snapshot({...view,editor:{...editor,getValue:()=>sample,
+      listSelections:()=>pairs.map(([anchor,head])=>({anchor,head}))}},'copy');
+  }
+  const s=pick([7,6],[2,0],[1,3],[5,4],[4,4]);
+  assert.deepEqual(s.excerpts,['甲乙丙','戊','庚']);
+  assert.equal(pick([0,2],[2,4]).text,'甲乙丙丁');
+  assert.equal(pick([0,2]).excerpts,undefined);
+  assert.equal(pick([0,2],[6,7]).excerpts.length,2);
+});
+test('whitespace, private comments and link targets are not visible gaps',()=>{
+  const {input}=require('../obsidian/support');
+  for(const raw of ['甲 \n\n 乙','甲%%密%%乙','甲<!--密-->乙','[甲](密)乙','[[密|甲]]乙']){
+    const a=raw.indexOf('甲'),b=raw.indexOf('乙');
+    const s=input(raw,[{from:a,to:a+1},{from:b,to:b+1}]);
+    assert.equal(s.excerpts,undefined);
+    assert.doesNotMatch(s.text,/密/);
+  }
+  const raw='甲%%密%%跳过![[图.png]]乙';
+  const s=input(raw,[{from:0,to:1},{from:3,to:4},{from:raw.length-1,to:raw.length}],'a.md');
+  assert.equal(s.excerpts.length,2);
+  assert.doesNotMatch(s.text,/密|跳过|图/);
+  assert.equal(s.attachments,undefined);
+});

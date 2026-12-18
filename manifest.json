@@ -1,7 +1,7 @@
 {
   "id": "xiaozhitiao",
   "name": "Xiaozhitiao - Note to Image",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "minAppVersion": "1.7.7",
   "description": "Export Markdown notes as PNG or JPG images. Copy selected text as an image or save a long image or paginated cards for Xiaohongshu. Customize fonts, colors, and watermarks.",
   "author": "yuanfoudev",

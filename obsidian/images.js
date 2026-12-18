@@ -81,7 +81,8 @@ async function decode(file,budget) {
 async function loadImages(source,app,load=decode) {
   if(!source.attachments?.length)return source;
   const images=new Map(), cache=new Map();
-  let text=source.text, budget=48000000, failed=false;
+  const excerpts=[...(source.excerpts||[source.text])];
+  let budget=48000000, failed=false;
   for(const {key,link} of source.attachments) {
     try {
       const file=await attachment(app,link,source.origin);
@@ -92,12 +93,13 @@ async function loadImages(source,app,load=decode) {
       }
       images.set(key,cache.get(file));
     } catch {
-      text=text.replace(key,t('〔嵌入内容〕'));
+      const index=excerpts.findIndex(s=>s.includes(key));
+      if(index>=0)excerpts[index]=excerpts[index].replace(key,t('〔嵌入内容〕'));
       failed=true;
     }
   }
   const warning=[source.warning,failed?t('部分本地图片缺失、过大或无法读取，已用占位符代替。'):''].filter(Boolean).join(' ');
-  return {...source,text,warning,images,attachments:undefined};
+  return {...source,text:excerpts.join('\n\n'),excerpts,warning,images,attachments:undefined};
 }
 
 function releaseImages(source) {
@@ -111,7 +113,7 @@ function placeImages(blocks,images,theme) {
   for(const [i,b] of blocks.entries()) {
     const image=images.get(b.text);
     if(!image)continue;
-    const scale=Math.min((1080-2*theme.x)/image.width,(theme.unsignedBottom-theme.top-1)/image.height);
+    const scale=Math.min((1080-2*theme.x)/image.width,(theme.unsignedBottom-theme.top-(b.leading?.height||0)-1)/image.height);
     const w=image.width*scale,h=image.height*scale;
     Object.assign(b,{kind:'body',lines:[''],continuation:false,
       style:{...theme.styles.body,height:Math.ceil(h),pad:0},

@@ -98,6 +98,25 @@ function watermark(ctx,w,height) {
   ctx.restore();
 }
 
+// XZT-OB-EXCERPT-001: reserve the ellipsis with the next block, even at page top.
+const excerptEllipsis={
+  height:116,
+  paint(ctx,line,theme,info) {
+    ctx.save();
+    ctx.fillStyle=theme.palette.muted;
+    ctx.globalAlpha=.76;
+    ctx.font='500 '+(theme.styles.body.size*info.fontScale)+'px '+info.family;
+    ctx.textAlign='left';
+    ctx.textBaseline='alphabetic';
+    // Center the ink, including fonts whose ellipsis sits near the baseline.
+    const m=ctx.measureText('…');
+    const x=540+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+    const y=line.y+line.style.height/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+    ctx.fillText('…',x,y);
+    ctx.restore();
+  }
+};
+
 // XZT-OB-003 Preview and export use the same fitted lines and canvas.
 function compose(doc, source, prefs) {
   const {theme:key,size:preset,mode,custom,width,ratio,pageNumbers,author,showFilename,watermark:mark}=preferences(prefs);
@@ -107,26 +126,31 @@ function compose(doc, source, prefs) {
   const long=mode==='long', scale=width/logicalWidth;
   const info={name:'',avatar:null,alignTop:long,family:key==='custom'?fonts[custom.font]:fonts.serif};
   const tables=require('./tables');
-  const parsed=tables.scan(source.text);
-  // Keep heading depth in the desktop renderer without altering mobile layout.
-  const levels=[];
-  let first=true,fence='';
-  const normalized=parsed.plain.split(/\r?\n/).map(line=>{
-    const trimmed=line.trim(),edge=/^(\x60{3,}|~{3,})/.exec(trimmed)?.[1];
-    if(edge) {
-      if(!fence)fence=edge;
-      else if(edge.startsWith(fence))fence='';
-    }
-    if(!trimmed)return line;
-    const title=first;
-    first=false;
-    const heading=/^(#{1,6})[ \t]+(.+)$/.exec(trimmed);
-    if(!heading)return line;
-    if(fence)return '\u200b'+line;
-    levels.push(heading[1].length);
-    return (title && heading[1]==='#'?'# ':'## ')+heading[2];
-  }).join('\n');
-  const blocks=layout.parse(normalized).blocks;
+  const grids=new Map(),blocks=[],levels=[];
+  // Parse each visible excerpt separately. No sentinel text reaches the
+  // renderer and a fence or a table cannot swallow the next excerpt.
+  for(const value of source.excerpts||[source.text]) {
+    const parsed=tables.scan(value,grids,source.text);
+    let first=!blocks.length,fence='';
+    const normalized=parsed.plain.split(/\r?\n/).map(line=>{
+      const trimmed=line.trim(),edge=/^(\x60{3,}|~{3,})/.exec(trimmed)?.[1];
+      if(edge) {
+        if(!fence)fence=edge;
+        else if(edge.startsWith(fence))fence='';
+      }
+      if(!trimmed)return line;
+      const title=first;
+      first=false;
+      const heading=/^(#{1,6})[ \t]+(.+)$/.exec(trimmed);
+      if(!heading)return line;
+      if(fence)return '\u200b'+line;
+      levels.push(heading[1].length);
+      return (title && heading[1]==='#'?'# ':'## ')+heading[2];
+    }).join('\n');
+    const part=layout.parse(normalized).blocks;
+    if(blocks.length && part.length)part[0].leading=excerptEllipsis;
+    for(const block of part)blocks.push(block);
+  }
   info.math=source.math;
   let headingIndex=0;
   for(const block of blocks)if(block.kind==='title'||block.kind==='heading')block.depth=levels[headingIndex++];
@@ -162,7 +186,7 @@ function compose(doc, source, prefs) {
   require('./math').place(blocks,theme,info);
   inline.prepare(blocks,info,theme);
   require('./images').placeImages(blocks,source.images,theme);
-  const expanded=parsed.tables.size?tables.expand(ctx,blocks,parsed.tables,theme,info,size):{blocks};
+  const expanded=grids.size?tables.expand(ctx,blocks,grids,theme,info,size):{blocks};
   const fitted=engine.fit(ctx,expanded.blocks,theme,info,size,layout);
   if (!fitted.pages.length) throw Error(t('没有可排版的正文'));
   if (long) {

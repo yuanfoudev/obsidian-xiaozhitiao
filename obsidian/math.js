@@ -89,30 +89,34 @@ async function raster(doc,mml,display) {
 
 async function prepare(source,render) {
   if(!source.text.includes('$'))return source;
-  const parts=split(source.text), math=new Map(),cache=new Map();
-  let cp=0xe100, attempts=0, text='',failed=false,pixels=0;
-  for(const part of parts) {
-    if(typeof part==='string'){text+=part;continue;}
-    try {
-      check(part.tex);
-      if(!cache.has(part.raw)){
-        if(++attempts>100 || pixels>12000000)throw Error('math budget');
-        const formula=await render(part.tex,part.display);
-        pixels+=formula.w*formula.h;
-        cache.set(part.raw,formula);
+  const excerpts=[], math=new Map(),cache=new Map();
+  let cp=0xe100, attempts=0,failed=false,pixels=0;
+  for(const value of source.excerpts||[source.text]) {
+    let text='';
+    for(const part of split(value)) {
+      if(typeof part==='string'){text+=part;continue;}
+      try {
+        check(part.tex);
+        if(!cache.has(part.raw)){
+          if(++attempts>100 || pixels>12000000)throw Error('math budget');
+          const formula=await render(part.tex,part.display);
+          pixels+=formula.w*formula.h;
+          cache.set(part.raw,formula);
+        }
+        while(source.text.includes(String.fromCharCode(cp)))cp++;
+        if(cp>0xf8ff)throw Error('math markers');
+        const key=String.fromCharCode(cp++);
+        math.set(key,cache.get(part.raw));
+        text+=part.display?'\n\n'+key+'\n\n':key;
+      }catch{
+        failed=true;
+        text+=part.raw.split('\n').map(s=>'\x60'+s+'\x60').join('\n');
       }
-      while(source.text.includes(String.fromCharCode(cp)))cp++;
-      if(cp>0xf8ff)throw Error('math markers');
-      const key=String.fromCharCode(cp++);
-      math.set(key,cache.get(part.raw));
-      text+=part.display?'\n\n'+key+'\n\n':key;
-    }catch{
-      failed=true;
-      text+=part.raw.split('\n').map(s=>'\x60'+s+'\x60').join('\n');
     }
+    excerpts.push(text);
   }
   const warning=[source.warning,failed?t('部分公式无法排版，已保留原文。'):''].filter(Boolean).join(' ');
-  return {...source,text,math,warning};
+  return {...source,text:excerpts.join('\n\n'),excerpts,math,warning};
 }
 
 async function load(source,doc,loadMathJax) {
@@ -131,7 +135,7 @@ function place(blocks,theme,info) {
     const eq=info.math.get(b.text);
     if(!eq?.display)continue;
     const size=theme.styles.body.size*(info.fontScale||1);
-    const scale=Math.min(size*1.25/eq.em,(1080-2*theme.x)/eq.w,(theme.unsignedBottom-theme.top-1)/eq.h);
+    const scale=Math.min(size*1.25/eq.em,(1080-2*theme.x)/eq.w,(theme.unsignedBottom-theme.top-(b.leading?.height||0)-1)/eq.h);
     const height=Math.ceil(eq.h*scale);
     Object.assign(b,{lines:[''],style:{...theme.styles.body,pad:0,height},continuation:false,
       paint(ctx,line){eq.paint(ctx,(1080-eq.w*scale)/2,line.y,scale,theme.palette.ink);}

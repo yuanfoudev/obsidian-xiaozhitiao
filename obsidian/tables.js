@@ -20,10 +20,10 @@ function cells(line) {
   return result;
 }
 
-function scan(text) {
-  const lines=text.split(/\r\n?|\n/), plain=[], tables=new Map();
+function scan(text,tables=new Map(),original=text) {
+  const lines=text.split(/\r\n?|\n/), plain=[];
   let marker='\uE000', fence='', partial=false;
-  while(text.includes(marker))marker+='\uE001';
+  while(original.includes(marker))marker+='\uE001';
   for(let i=0;i<lines.length;i++) {
     const line=lines[i];
     const delimiter=line.trim().match(/^(\x60{3,}|~{3,})/);
@@ -160,35 +160,37 @@ function expand(ctx,blocks,tables,theme,info,size) {
   for(const block of blocks) {
     const table=tables.get(block.text);
     if(!table || block.kind!=='body'){result.push(block);continue;}
+    const firstRoom=room-(block.leading?.height||0);
     const g=grid(ctx,table,theme,info,styles.body);
-    if(!g || g.header.height>room || g.rows.some(r=>r.height+g.header.height>room)) {
+    if(!g || g.header.height+(g.rows[0]?.height||0)>firstRoom || g.rows.some(r=>r.height+g.header.height>room)) {
       folded=true;
       const from=result.length;
       if(!table.rows.length)result.push({kind:'body',text:table.head.join(' · ')});
       for(const row of table.rows)row.forEach((cell,i)=>result.push({
         kind:'body',text:(table.head[i]||t('第')+(i+1)+t('列'))+'：'+(cell||'—'),continuation:i>0
       }));
+      if(block.leading)result[from].leading=block.leading;
       inline.prepare(result.slice(from),info,theme);
       continue;
     }
     const gap=styles.body.gap;
-    let available=room;
+    let available=firstRoom;
     if(!info.alignTop && result.length) {
       const last=fit(result).pages.at(-1).at(-1);
       const style=last.style||styles[last.kind];
       available=theme.unsignedBottom-last.y-style.height-(style.pad||0)
-        -(last.kind==='title'?(theme.titleGap||40):gap)-(block.rule && theme.paperNote?50:0);
+        -(block.leading?.height || (last.kind==='title'?(theme.titleGap||40):gap))-(block.rule && theme.paperNote?50:0);
     }
     let at=0;
     do {
       const first=at===0, part=[g.header];
       let height=g.header.height;
-      if(height+(g.rows[at]?.height||0)>available)available=room;
+      if(height+(g.rows[at]?.height||0)>available)available=first?firstRoom:room;
       while(at<g.rows.length && height+g.rows[at].height<=available) {
         height+=g.rows[at].height;
         part.push(g.rows[at++]);
       }
-      result.push({kind:'body',lines:[''],style:{...styles.body,gap,height},rule:first && block.rule,
+      result.push({kind:'body',lines:[''],leading:first?block.leading:undefined,style:{...styles.body,gap,height},rule:first && block.rule,
         paint(c,line){let y=line.y;for(const row of part){row.paint(c,y);y+=row.height;}}
       });
       available=room;

@@ -137,8 +137,15 @@
       const endNote = next && next.kind === 'endnote';
       const reserve = endNote ? styleFor(next).gap + styleFor(next).height : 0;
       if (endNote && keep + reserve > bottom - top) throw Error('落款与末行高度溢出');
+      // An optional leading decoration travels with the first row. It
+      // replaces the paragraph gap and counts even on a brand new page.
+      const leading=block.leading;
+      if(leading)gap=leading.height;
       if (page.length && y + gap + Math.min(keep + reserve,bottom-top) > bottom) advance();
-      if (page.length) y += gap;
+      if(leading) {
+        page.push({kind:'body',y,style:leading,paint:leading.paint});
+        y+=gap;
+      } else if (page.length) y += gap;
       let start = 0, consumed = 0, cursor = 0;
       const naturalBreak = theme.paperNote && block.kind === 'body' && !block.spans;
       while (start < lines.length) {
