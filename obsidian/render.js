@@ -5,6 +5,7 @@ const themes = require('../src/themes');
 const layout = require('../src/layout');
 const engine = require('../src/engine');
 const inline=require('./inline');
+const pdf=require('../src/pdf');
 const { preferences } = require('./support');
 
 const logicalWidth = 1080, pageHeight = 1440;
@@ -119,7 +120,7 @@ const excerptEllipsis={
 
 // XZT-OB-003 Preview and export use the same fitted lines and canvas.
 function compose(doc, source, prefs) {
-  const {theme:key,size:preset,mode,custom,width,ratio,pageNumbers,author,showFilename,watermark:mark}=preferences(prefs);
+  const {theme:key,size:preset,mode,custom,width,ratio,pageNumbers,pdf:isPdf,pdfCredit,author,showFilename,watermark:mark}=preferences(prefs);
   // Older custom styles inherit the preset. An explicit size is already scaled.
   const size=key==='custom' && custom.fontSize ? 'medium' : preset;
   const base=key==='custom' ? customTheme(custom) : themes[key];
@@ -130,13 +131,23 @@ function compose(doc, source, prefs) {
   // Parse each visible excerpt separately. No sentinel text reaches the
   // renderer and a fence or a table cannot swallow the next excerpt.
   for(const value of source.excerpts||[source.text]) {
-    const parsed=tables.scan(value,grids,source.text);
+    const sourceLines=[],targets=new Map();
+    const parsed=tables.scan(value,grids,source.text,sourceLines);
+    let blockIndex=0,quoted=false;
     let first=!blocks.length,fence='';
-    const normalized=parsed.plain.split(/\r?\n/).map(line=>{
+    const normalized=parsed.plain.split(/\r?\n/).map((line,index)=>{
       const trimmed=line.trim(),edge=/^(\x60{3,}|~{3,})/.exec(trimmed)?.[1];
       if(edge) {
         if(!fence)fence=edge;
         else if(edge.startsWith(fence))fence='';
+      }
+      const isQuote=trimmed.startsWith('> ');
+      const addsBlock=trimmed && trimmed!=='---' && !(quoted && isQuote);
+      quoted=isQuote;
+      if(addsBlock){
+        const target=source.anchors?.[sourceLines[index]];
+        if(!fence && target)targets.set(blockIndex,target);
+        blockIndex++;
       }
       if(!trimmed)return line;
       const title=first;
@@ -148,6 +159,7 @@ function compose(doc, source, prefs) {
       return (title && heading[1]==='#'?'# ':'## ')+heading[2];
     }).join('\n');
     const part=layout.parse(normalized).blocks;
+    for(const [i,target] of targets)if(part[i])part[i].pdfTarget=target;
     if(blocks.length && part.length)part[0].leading=excerptEllipsis;
     for(const block of part)blocks.push(block);
   }
@@ -187,6 +199,8 @@ function compose(doc, source, prefs) {
   inline.prepare(blocks,info,theme);
   require('./images').placeImages(blocks,source.images,theme);
   const expanded=grids.size?tables.expand(ctx,blocks,grids,theme,info,size):{blocks};
+  // XZT-PDF-002 Excerpts cannot import the note outline, even on Select All.
+  if(!long && isPdf && !source.selection)pdf.markRows(expanded.blocks);
   const fitted=engine.fit(ctx,expanded.blocks,theme,info,size,layout);
   if (!fitted.pages.length) throw Error(t('没有可排版的正文'));
   if (long) {
@@ -216,7 +230,9 @@ function compose(doc, source, prefs) {
   }
   if (scale!==1) ctx.scale(scale,height/logicalHeight);
   const model={...fitted,theme,info};
+  const nav=!long && isPdf ? pdf.navigation(model,logicalHeight,pdfCredit) : null;
   return {
+    nav,
     warning:expanded.folded?t('表格过宽或单行过高，已按行列出各字段。'):'',
     canvas,width,height,count:model.pages.length,
     draw(i) {
@@ -232,6 +248,10 @@ function compose(doc, source, prefs) {
         ctx.fillStyle=theme.palette.muted;
         ctx.fillText((i+1)+' / '+model.pages.length,logicalWidth/2,foot-12);
         ctx.restore();
+      }
+      // XZT-PDF-003 Use the bottom margin, outside page numbers and author.
+      if(nav?.credit && i===model.pages.length-1){
+        pdf.drawCredit(ctx,nav,t('由小纸条排版生成'),theme.palette.muted,fonts.sans);
       }
       return canvas;
     }

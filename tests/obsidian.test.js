@@ -157,7 +157,7 @@ test('旧配置沿用原图，新增选项安全回退，拒绝外部头像',()=
   const original=preferences();
   assert.deepEqual(original,{
     theme:'yuanfou',size:'medium',mode:'long',custom:null,showFilename:false,
-    width:1080,format:'png',ratio:'3:4',pageNumbers:false,
+    width:1080,format:'png',ratio:'3:4',pageNumbers:false,pdf:false,pdfCredit:false,
     author:{enabled:false,name:'',bio:'',avatar:'',align:'right',position:'bottom'},
     watermark:{enabled:false,text:'',color:'#cccccc',size:22,opacity:0.2,angle:30,density:'medium'}
   });

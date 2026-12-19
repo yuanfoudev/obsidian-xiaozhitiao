@@ -1,6 +1,6 @@
 English · [简体中文](https://github.com/yuanfoudev/obsidian-xiaozhitiao/blob/main/README.zh-CN.md)
 
-Copy a passage from Obsidian and paste it into a chat as an image. For longer notes, Xiaozhitiao can lay out the whole piece as a series of cards.
+Copy selected passages as an image or export a long note as a bookmarked PDF in Obsidian Desktop. Layout and export run locally.
 
 ![The same note in five styles, from light paper to dark glass](./themes.png)
 
@@ -18,11 +18,20 @@ Want to share the question at the start of a meeting note and the decision at th
 2. To remove one selection, hold Option and click inside it. A plain click clears all selections.
 3. Right-click inside a selection and choose `Copy selection as image`.
 
-The passages appear in note order with a blank line between them. Everything in between is left out.
+Passages keep their original order. A centered ellipsis marks any visible text skipped between selections.
+
+## Export a PDF
+
+- Whole note. Click the paper crane, switch to `Pages`, choose PDF under `File format`, then click `Save PDF`. Adjust the aspect ratio, style and page numbers in the preview. The cards are saved in order as a single file.
+- Selected passages. Select text and right-click `Export selection as PDF…`. You can include several separate selections. These PDFs omit bookmarks and internal navigation.
+
+In a whole note, headings become PDF bookmarks. Standalone entries such as `[label](#heading)` and `[[#heading|label]]` link to a unique heading in the same note. Missing or ambiguous targets stay as text. No extra contents page is inserted.
+
+Pages are images without a searchable text layer. The optional last-page credit links to the project and is off by default.
 
 ## Export a whole note
 
-Click the paper crane in the left ribbon or choose `Xiaozhitiao: Export note as image…` from the command palette. This opens the entire note, even when text is selected.
+Click the paper crane in the left ribbon or choose `Xiaozhitiao: Export note as images or PDF…` from the command palette. This opens the entire note, even when text is selected.
 
 - Start with one long image or choose `Pages` for 3:4, 1:1 or 9:16 cards. Copy the current page or save the set as PNG or JPG.
 - Pick one of five styles or save your own colors, font, size, line spacing and margins under `Custom`. You can add a byline, avatar, watermark and page numbers.

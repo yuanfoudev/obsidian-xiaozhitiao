@@ -7,6 +7,7 @@ const path = require('node:path');
 const themes = require('../src/themes');
 const ui = require('../src/controls');
 const pager = require('../src/pager');
+const {pdfStream}=require('../src/pdf');
 const {compose} = require('./render');
 const {loadImages,releaseImages}=require('./images');
 const {PreferencesTab,authorFields,watermarkFields}=require('./settings');
@@ -152,6 +153,17 @@ class CardModal extends Modal {
       for(const value of ['3:4','1:1','9:16']) d.addOption(value,value);
       d.onChange(ratio=>{if(!this.syncing)this.change({ratio});});
     });
+    new Setting(this.pagesBox).setName(t('文件格式')).addDropdown(d=>{
+      this.pageFormat=d;
+      for(const f of ['png','jpg','pdf'])d.addOption(f,f.toUpperCase());
+      d.onChange(f=>{
+        if(!this.syncing)this.change(f==='pdf'?{pdf:true}:{pdf:false,format:f});
+      });
+    });
+    this.creditBox=this.pagesBox.createDiv('xzt-extra');
+    this.credit=this.switch(this.creditBox,t('末页显示小纸条署名'),pdfCredit=>{
+      if(this.change({pdfCredit}) && !pdfCredit)new Notice(t('已隐藏。喜欢小纸条，也欢迎把它推荐给朋友。'));
+    });
     this.pageNumberToggle=this.switch(this.pagesBox,t('显示页码'),pageNumbers=>this.change({pageNumbers}));
     this.basic=this.panel.createDiv('xzt-basic');
     if(!this.source.selection){
@@ -212,6 +224,9 @@ class CardModal extends Modal {
   syncControls() {
     const p=this.prefs;
     this.pagesBox.hidden=p.mode!=='pages';
+    this.pageFormat.setValue(p.pdf?'pdf':p.format);
+    this.creditBox.hidden=!p.pdf;
+    this.credit.setValue(p.pdfCredit);
     this.ratioSelect.setValue(p.ratio);
     this.pageNumberToggle.setValue(p.pageNumbers);
     this.filename?.setValue(p.showFilename);
@@ -260,9 +275,11 @@ class CardModal extends Modal {
     this.counter.hidden=count<16;
     this.counter.setText((this.index+1)+' / '+count);
     ui.highlight(this.dots,this.index);
-    this.info.setText(this.prefs.format.toUpperCase()+'  ·  '+width+' × '+height+' px'+(count>1?'  ·  '+count+t(' 张'):''));
+    const nav=this.model.nav;
+    const summary=nav ? 'PDF · '+count+t(' 页')+(nav.headings.length?' · '+nav.headings.length+t(' 个书签'):'') : '';
+    this.info.setText(summary || this.prefs.format.toUpperCase()+'  ·  '+width+' × '+height+' px'+(count>1?'  ·  '+count+t(' 张'):''));
     this.copyBtn.setText(count===1?t('复制到剪贴板'):t('复制当前页到剪贴板'));
-    this.saveBtn.setText(count===1?t('保存图片'):t('保存全部图片（')+count+t(' 张）'));
+    this.saveBtn.setText(nav?t('保存 PDF'):count===1?t('保存图片'):t('保存全部图片（')+count+t(' 张）'));
     for (const b of [this.copyBtn,this.saveBtn]) b.setAttribute('aria-label',b.textContent);
   }
   // XZT-OB-003 No silent truncation or implicit export of only the first page.
@@ -396,6 +413,16 @@ class CardModal extends Modal {
       const model=this.model;
       this.side.inert=true;
       const chosen=this.plugin.exportDirectory;
+      if(model.nav){
+        const stream=pdfStream(model,i=>{
+          this.saveBtn.setText(t('正在导出 ')+(i+1)+' / '+model.count);
+          return bytes(model.draw(i),'jpg');
+        });
+        const dir=await exportPages(chosen||outputDir(),this.source.title,1,()=>stream,{flat:Boolean(chosen),format:'pdf'});
+        new Notice(t('已保存 PDF')+' · '+path.basename(dir));
+        if(!chosen)await shell.openPath(dir);
+        return;
+      }
       const folder=await exportPages(chosen || outputDir(),this.source.title,model.count,i=>{
         this.saveBtn.setText(t('正在导出 ')+(i+1)+' / '+model.count);
         return bytes(model.draw(i),this.prefs.format);
@@ -446,11 +473,11 @@ module.exports=class Xiaozhitiao extends Plugin {
     const active=()=>this.app.workspace.getActiveViewOfType(MarkdownView);
     const run=(view,mode)=>this.run(view,mode).catch(notify);
     // XZT-OB-013 The note command never depends on the selection.
-    const noteLabel=t('导出为图片…'),copyLabel=t('导出选中内容为图片');
-    for(const [id,name] of [['note',noteLabel],['copy',copyLabel]]) {
+    const noteLabel=t('导出图片或 PDF…'),pdfLabel=t('导出选中内容为 PDF…'),copyLabel=t('导出选中内容为图片');
+    for(const [id,name] of [['note',noteLabel],['copy',copyLabel],['pdf',pdfLabel]]) {
       this.addCommand({id,name,checkCallback:checking=>{
         const view=active();
-        if(!view?.file || (id==='copy' && !hasSelection(view)))return false;
+        if(!view?.file || (id!=='note' && !hasSelection(view)))return false;
         if(!checking)run(view,id);
         return true;
       }});
@@ -466,6 +493,10 @@ module.exports=class Xiaozhitiao extends Plugin {
           if(error)return notify(error);
           return this.present(captured,'copy').catch(notify);
         }));
+        menu.addItem(i=>i.setTitle(pdfLabel).setIcon('file-text').onClick(()=>{
+          if(error)return notify(error);
+          return this.present(captured,'pdf').catch(notify);
+        }));
       }
       menu.addItem(i=>i.setTitle(noteLabel).setIcon('xzt-crane').onClick(()=>run(view,'note')));
     }));
@@ -476,7 +507,7 @@ module.exports=class Xiaozhitiao extends Plugin {
     this.pending=this.pending.then(()=>this.saveData(next)).catch(()=>new Notice(t('本次偏好未能保存')));
   }
   async run(view,mode) {
-    return this.present(snapshot(view,mode),mode);
+    return this.present(snapshot(view,mode==='pdf'?'selection':mode),mode);
   }
   async present(source,mode) {
     const doc=this.app.workspace.containerEl.ownerDocument;
@@ -545,6 +576,7 @@ module.exports=class Xiaozhitiao extends Plugin {
       existing.close();
     }
     const modal=new CardModal(this,source,prefs);
+    if(mode==='pdf')Object.assign(modal.prefs,{mode:'pages',pdf:true});
     this.modals.add(modal);
     modal.open();
     return modal;

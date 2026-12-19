@@ -20,11 +20,12 @@ function cells(line) {
   return result;
 }
 
-function scan(text,tables=new Map(),original=text) {
+function scan(text,tables=new Map(),original=text,sourceLines=[]) {
   const lines=text.split(/\r\n?|\n/), plain=[];
   let marker='\uE000', fence='', partial=false;
   while(original.includes(marker))marker+='\uE001';
   for(let i=0;i<lines.length;i++) {
+    sourceLines[plain.length]=i;
     const line=lines[i];
     const delimiter=line.trim().match(/^(\x60{3,}|~{3,})/);
     if(delimiter) {

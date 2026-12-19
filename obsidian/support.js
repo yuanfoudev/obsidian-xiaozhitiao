@@ -43,6 +43,7 @@ function preferences(obj) {
     width: validWidth(obj?.width) ? obj.width : 1080,
     format: obj?.format === 'jpg' ? 'jpg' : 'png',
     ratio: ['1:1','9:16'].includes(obj?.ratio) ? obj.ratio : '3:4',
+    pdf:obj?.pdf===true, pdfCredit:obj?.pdfCredit===true,
     pageNumbers: obj?.pageNumbers === true,
     author: {
       enabled:a.enabled === true, name:string(a.name), bio:string(a.bio),
@@ -80,11 +81,16 @@ function input(raw, ranges, origin) {
   }
   if (!spans.length) throw Error(t('请先选中要导出的文字'));
   // Resolve hidden ranges before slicing, including selections inside a URL.
-  const hidden = [];
+  const hidden = [], targets=new Map(), offsets=[];
   const token = /%%[\s\S]*?(?:%%|$)|<!--[\s\S]*?(?:-->|$)|!?\[\[[^\]\n]+\]\]|!?\[(?:\\[\s\S]|[^\\\[\]]|\[(?:\\[\s\S]|[^\\\[\]])*\])*\]\(/g;
   token.lastIndex = start;
   for (let match; (match=token.exec(raw));) {
     const i=match.index, s=match[0];
+    if(!ranges && (s.startsWith('[[#') || raw[token.lastIndex]==='#')){
+      const left=raw.lastIndexOf('\n',i-1)+1,right=raw.indexOf('\n',i);
+      const target=require('../src/pdf').localTarget(raw.slice(left,right<0?raw.length:right));
+      if(target)targets.set(i,target);
+    }
     const omit=(a,b,image=false)=>hidden.push({a,b,image});
     if (s.startsWith('%%') || s.startsWith('<!--')) {
       omit(i,token.lastIndex);
@@ -177,6 +183,7 @@ function input(raw, ranges, origin) {
       if (a>=end) break;
       if (b<=cursor) continue;
       if (a>cursor) value+=raw.slice(cursor,a);
+      if(targets.has(a) && a>=cursor)offsets.push([value.length,targets.get(a)]);
       if (image && cursor<end) {
         const complete=origin && from<=a && b<=end && cursor<=a && attachments.length<64;
         const link=complete && !literal.some(([l,r])=>a>=l && a<r) &&
@@ -194,10 +201,19 @@ function input(raw, ranges, origin) {
     }
     return value+(cursor<end ? raw.slice(cursor,end) : '');
   }
-  const excerpts=[];
+  const excerpts=[],anchors={};
   let previous;
   for(const span of spans) {
-    const value=excerpt(span).replace(/^\* /gm,'- ').trim();
+    const visible=excerpt(span);
+    if(offsets.length){
+      let line=0,at=visible.length-visible.trimStart().length;
+      for(const [offset,target] of offsets){
+        line+=visible.slice(at,offset).split(/\r\n?|\n/).length-1;
+        anchors[line]=target;
+        at=offset;
+      }
+    }
+    const value=visible.replace(/^\* /gm,'- ').trim();
     if(!value)continue;
     if(!previous || visibleGap(previous.to,span.from))excerpts.push(value);
     else excerpts[excerpts.length-1]+='\n\n'+value;
@@ -207,6 +223,7 @@ function input(raw, ranges, origin) {
   warning ||= /^(?:\s*```|\s*>\s*\[!)/m.test(text);
   if (!text) throw Error(t('没有可排版的正文'));
   const extra=attachments.length?{attachments,origin}:{};
+  if(offsets.length)extra.anchors=anchors;
   if(excerpts.length>1)extra.excerpts=excerpts;
   if(require('./tables').scan(text).partial) {
     return {...extra,text,warning:t('表格不完整，相关内容按文本显示。可连同表头和分隔行一起选择。')+(warning?t('部分内容以占位符显示。'):''),selection:!!ranges};
@@ -254,7 +271,7 @@ async function publishFlat(dir, tmp, names) {
 
 // XZT-OB-002 Stage the batch privately and expose it only after every image succeeds.
 async function exportPages(dir, title, count, render, {flat=false,format='png'}={}) {
-  if (!['jpg','png'].includes(format)) throw Error(t('不支持的图片格式'));
+  if (!['jpg','png','pdf'].includes(format) || (format==='pdf' && count!==1)) throw Error(t('不支持的图片格式'));
   if (!(count>0)) throw Error(t('没有可导出的图卡'));
   const stem = Array.from(title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/^\.+/,'').trim() || t('小纸条')).slice(0,54).join('');
   if (flat) dir=await checkDirectory(dir);
@@ -268,7 +285,7 @@ async function exportPages(dir, title, count, render, {flat=false,format='png'}=
   try {
     for (let i=0;i<count;i++) {
       const number = String(i+1).padStart(Math.max(2,String(count).length),'0');
-      const name=prefix+'_'+number+'.'+format;
+      const name=format==='pdf'?prefix+'.pdf':prefix+'_'+number+'.'+format;
       names.push(name);
       await fs.writeFile(path.join(tmp,flat ? name+'.part' : name),await render(i),{flag:'wx'});
     }
@@ -284,6 +301,6 @@ async function exportPages(dir, title, count, render, {flat=false,format='png'}=
 }
 // XZT-OB-008 Pagination is local to a single modal, even for older data.
 function persistentPreferences(obj) {
-  return preferences({...obj,mode:'long'});
+  return preferences({...obj,mode:'long',pdf:false});
 }
 module.exports = {widthRange,validWidth,persistentPreferences,checkDirectory,input,preferences,exportPages,defaults,normalizeCustom};

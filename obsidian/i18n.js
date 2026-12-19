@@ -8,6 +8,15 @@ function t(key) {
   return chinese ? key : (Object.hasOwn(en,key) ? en[key] : key);
 }
 const en={
+  "由小纸条排版生成":"Typeset with Xiaozhitiao",
+  "末页显示小纸条署名":"Credit Xiaozhitiao on the last page",
+  "已隐藏。喜欢小纸条，也欢迎把它推荐给朋友。":"Credit hidden. If you like Xiaozhitiao, feel free to recommend it.",
+  "保存 PDF":"Save PDF",
+  "已保存 PDF":"PDF saved",
+  " 页":" pages",
+  " 个书签":" bookmarks",
+  "导出图片或 PDF…":"Export note as images or PDF…",
+  "导出选中内容为 PDF…":"Export selection as PDF…",
   "部分公式无法排版，已保留原文。": "Some formulas could not be typeset. Their source is shown instead.",
   "部分本地图片缺失、过大或无法读取，已用占位符代替。": "Some local images are missing, too large, or unreadable. Check the placeholders.",
   "请先回到主窗口再打开预览": "Focus the main window and try again.",

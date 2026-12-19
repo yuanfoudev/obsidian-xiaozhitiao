@@ -7,7 +7,7 @@ const read = file=>readFile(resolve(root,file),'utf8');
 const manifest = JSON.parse(await read('manifest.json'));
 // The community verifier expects main.js beside manifest.json.
 const out = process.argv.includes('--root') ? root : resolve(root,'.build',manifest.id);
-const modules = ['obsidian/i18n','src/themes','src/layout','src/engine','src/controls','src/pager','obsidian/math','obsidian/inline','obsidian/tables','obsidian/images','obsidian/support','obsidian/render','obsidian/selection','obsidian/settings','obsidian/assets','obsidian/main'];
+const modules = ['obsidian/i18n','src/themes','src/layout','src/engine','src/controls','src/pager','obsidian/math','obsidian/inline','obsidian/tables','obsidian/images','src/pdf','obsidian/support','obsidian/render','obsidian/selection','obsidian/settings','obsidian/assets','obsidian/main'];
 const native = new Set(['obsidian','electron','node:path','node:os','node:fs/promises']);
 const parts = ['/*!\n'+(await read('LICENSE')).trim()+'\n*/','"use strict";','const xztModules = Object.create(null);'];
 // Use the product artwork and real controls, including the same size selector.

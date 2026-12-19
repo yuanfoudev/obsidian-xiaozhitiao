@@ -28,7 +28,7 @@ function pluginFor(language,view) {
 }
 
 for(const language of ['zh-CN','en','fr']){
-  test('two actions, exact scope and captured text: '+language,async t=>{
+  test('three actions, exact scope and captured text: '+language,async t=>{
     t.after(()=>setLanguage('zh'));
     const raw='首行\n显示水印\n尾行';
     let selected=true;
@@ -37,18 +37,18 @@ for(const language of ['zh-CN','en','fr']){
     const {p,commands,seen}=pluginFor(language,view);
     await p.onload();
     const [note,copy]=commands;
-    const names=language==='zh-CN'?['导出为图片…','导出选中内容为图片']:['Export note as image…','Copy selection as image'];
+    const names=language==='zh-CN'?['导出图片或 PDF…','导出选中内容为图片','导出选中内容为 PDF…']:['Export note as images or PDF…','Copy selection as image','Export selection as PDF…'];
     assert.deepEqual(commands.map(c=>c.name),names);
     const items=[];
     const menu={addItem(fn){const i={setTitle(n){this.name=n;return this;},setIcon(){return this;},onClick(cb){this.click=cb;}};fn(i);items.push(i);}};
     p.menu(menu,editor,view);
-    assert.deepEqual(items.map(i=>i.name),names.slice().reverse());
+    assert.deepEqual(items.map(i=>i.name),[names[1],names[2],names[0]]);
     assert.equal(copy.checkCallback(true),true);
     copy.checkCallback(false);note.checkCallback(false);p.ribbon();
     selected=false;
     assert.equal(copy.checkCallback(false),false);
-    await items[0].click();await items[1].click();
-    assert.deepEqual(seen,[['显示水印','copy'],[raw,'note'],[raw,'note'],['显示水印','copy'],[raw,'note']]);
+    await items[0].click();await items[1].click();await items[2].click();
+    assert.deepEqual(seen,[['显示水印','copy'],[raw,'note'],[raw,'note'],['显示水印','copy'],['显示水印','pdf'],[raw,'note']]);
     items.length=0;p.menu(menu,editor,view);
     assert.deepEqual(items.map(i=>i.name),[names[0]]);
     await assert.rejects(p.run(view,'copy'),language==='zh-CN'?/选中/:/Select text/);
