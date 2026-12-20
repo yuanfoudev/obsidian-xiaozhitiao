@@ -31,9 +31,9 @@ Pages are images without a searchable text layer. The optional last-page credit 
 
 ## Export a whole note
 
-Click the paper crane in the left ribbon or choose `Xiaozhitiao: Export note as images or PDF…` from the command palette. This opens the entire note, even when text is selected.
+Click the paper crane in the left ribbon or choose `Xiaozhitiao: Export entire note as images or PDF…` from the command palette. This opens the entire note, even when text is selected.
 
-- Start with one long image or choose `Pages` for 3:4, 1:1 or 9:16 cards. Copy the current page or save the set as PNG or JPG.
+- Start with one long image or choose `Pages` for 3:4, 1:1, 9:16, 4:3, 16:9 or 2.35:1 cards. Copy the current page or save the set as PNG or JPG.
 - Pick one of five styles or save your own colors, font, size, line spacing and margins under `Custom`. You can add a byline, avatar, watermark and page numbers.
 - Set the output width from 320 to 4096 px. The layout scales from 1080 px, so changing the resolution keeps line breaks intact.
 

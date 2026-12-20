@@ -13,7 +13,7 @@ const {loadImages,releaseImages}=require('./images');
 const {PreferencesTab,authorFields,watermarkFields}=require('./settings');
 const {snapshot,hasSelection}=require('./selection');
 const assets = require('./assets');
-const { checkDirectory, persistentPreferences, preferences, defaults, normalizeCustom, exportPages } = require('./support');
+const { pageRatios, checkDirectory, persistentPreferences, preferences, defaults, normalizeCustom, exportPages } = require('./support');
 
 const directoryKey = 'xiaozhitiao:output-directory';
 const outputDir = () => path.join(homedir(),'Downloads','小纸条');
@@ -150,7 +150,7 @@ class CardModal extends Modal {
     this.pagesBox=this.panel.createDiv('xzt-extra');
     this.ratio=new Setting(this.pagesBox).setName(t('图片比例')).addDropdown(d=>{
       this.ratioSelect=d;
-      for(const value of ['3:4','1:1','9:16']) d.addOption(value,value);
+      for(const value of Object.keys(pageRatios)) d.addOption(value,value);
       d.onChange(ratio=>{if(!this.syncing)this.change({ratio});});
     });
     new Setting(this.pagesBox).setName(t('文件格式')).addDropdown(d=>{
@@ -473,7 +473,7 @@ module.exports=class Xiaozhitiao extends Plugin {
     const active=()=>this.app.workspace.getActiveViewOfType(MarkdownView);
     const run=(view,mode)=>this.run(view,mode).catch(notify);
     // XZT-OB-013 The note command never depends on the selection.
-    const noteLabel=t('导出图片或 PDF…'),pdfLabel=t('导出选中内容为 PDF…'),copyLabel=t('导出选中内容为图片');
+    const noteLabel=t('导出全部内容为图片或 PDF…'),pdfLabel=t('导出选中内容为 PDF…'),copyLabel=t('导出选中内容为图片');
     for(const [id,name] of [['note',noteLabel],['copy',copyLabel],['pdf',pdfLabel]]) {
       this.addCommand({id,name,checkCallback:checking=>{
         const view=active();

@@ -15,12 +15,14 @@ async function bytes(model){
 }
 test('whole note: same pagination, real anchors, hierarchy and optional credit',async()=>{
   const src=input(raw);
-  for(const ratio of ['1:1','3:4','9:16']){
+  for(const ratio of ['1:1','3:4','9:16','4:3','16:9','2.35:1']){
     const m=compose(doc,src,{...options,ratio});
     assert.equal(m.count,compose(doc,src,{mode:'pages',ratio}).count);
     assert.deepEqual(m.nav.headings.map(h=>h.title),['第一章','第二 章','子标题']);
     assert.equal(m.nav.links.length,2);
-    assert.ok(m.nav.links.every(l=>l.target.page===m.count-1));
+    // On a wide page the following subsection may move to a later page.
+    assert.ok(m.nav.links.every(l=>l.target===m.nav.headings[1]));
+    if(['1:1','3:4','9:16'].includes(ratio))assert.ok(m.nav.links.every(l=>l.target.page===m.count-1));
     const file=await bytes(m);
     assert.ok(file.startsWith('%PDF-'));
     assert.equal((file.match(/\/Subtype \/Link/g)||[]).length,2);

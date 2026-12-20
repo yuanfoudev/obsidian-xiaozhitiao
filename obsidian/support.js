@@ -27,6 +27,9 @@ const bounded = (n,min,max,fallback) => Number.isFinite(n) ? Math.max(min,Math.m
 const string = value => typeof value === 'string' ? value : '';
 
 // XZT-OB-012 Bound output memory independently of the logical layout width.
+// XZT-OB-RATIO-001. One aspect per export, using the existing width.
+const pageRatios=Object.freeze({'3:4':[3,4],'1:1':[1,1],'9:16':[9,16],
+  '4:3':[4,3],'16:9':[16,9],'2.35:1':[47,20]});
 const widthRange={min:320,max:4096};
 const validWidth=n=>Number.isInteger(n) && n>=widthRange.min && n<=widthRange.max;
 function preferences(obj) {
@@ -42,7 +45,7 @@ function preferences(obj) {
     showFilename: obj?.showFilename === true,
     width: validWidth(obj?.width) ? obj.width : 1080,
     format: obj?.format === 'jpg' ? 'jpg' : 'png',
-    ratio: ['1:1','9:16'].includes(obj?.ratio) ? obj.ratio : '3:4',
+    ratio: Object.hasOwn(pageRatios,obj?.ratio) ? obj.ratio : '3:4',
     pdf:obj?.pdf===true, pdfCredit:obj?.pdfCredit===true,
     pageNumbers: obj?.pageNumbers === true,
     author: {
@@ -306,4 +309,4 @@ async function exportPages(dir, title, count, render, {flat=false,format='png'}=
 function persistentPreferences(obj) {
   return preferences({...obj,mode:'long',pdf:false});
 }
-module.exports = {widthRange,validWidth,persistentPreferences,checkDirectory,input,preferences,exportPages,defaults,normalizeCustom};
+module.exports = {pageRatios,widthRange,validWidth,persistentPreferences,checkDirectory,input,preferences,exportPages,defaults,normalizeCustom};

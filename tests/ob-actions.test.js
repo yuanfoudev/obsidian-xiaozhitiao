@@ -37,7 +37,7 @@ for(const language of ['zh-CN','en','fr']){
     const {p,commands,seen}=pluginFor(language,view);
     await p.onload();
     const [note,copy]=commands;
-    const names=language==='zh-CN'?['导出图片或 PDF…','导出选中内容为图片','导出选中内容为 PDF…']:['Export note as images or PDF…','Copy selection as image','Export selection as PDF…'];
+    const names=language==='zh-CN'?['导出全部内容为图片或 PDF…','导出选中内容为图片','导出选中内容为 PDF…']:['Export entire note as images or PDF…','Copy selection as image','Export selection as PDF…'];
     assert.deepEqual(commands.map(c=>c.name),names);
     const items=[];
     const menu={addItem(fn){const i={setTitle(n){this.name=n;return this;},setIcon(){return this;},onClick(cb){this.click=cb;}};fn(i);items.push(i);}};

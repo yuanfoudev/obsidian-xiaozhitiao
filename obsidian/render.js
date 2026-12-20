@@ -6,7 +6,7 @@ const layout = require('../src/layout');
 const engine = require('../src/engine');
 const inline=require('./inline');
 const pdf=require('../src/pdf');
-const { preferences } = require('./support');
+const { preferences, pageRatios } = require('./support');
 
 const logicalWidth = 1080, pageHeight = 1440;
 const fonts = {
@@ -179,15 +179,34 @@ function compose(doc, source, prefs) {
   // Keep shared engine coordinates at 1080 regardless of export resolution.
   const avatar=author.avatar && source.avatarImage;
   const signed=author.enabled && (author.name.trim() || author.bio.trim() || avatar);
-  const above=signed && author.position==='top' ? 120 : 0;
-  const below=signed && !above ? 120 : 0;
-  const numbers=!long && pageNumbers ? 56 : 0;
-  const margin=pageHeight-(base.unsignedBottom || base.bottom);
-  let logicalHeight=long ? Number.MAX_SAFE_INTEGER : {'1:1':1080,'3:4':1440,'9:16':1920}[ratio];
-  const theme={...base,top:base.top+above,unsignedBottom:logicalHeight-margin-below-numbers};
+  // XZT-OB-RATIO-001. Horizontal cards still paginate at the configured
+  // width. Keep template borders clear without consuming the whole short edge.
+  const [rw,rh]=pageRatios[ratio];
+  const landscape=!long && rw>rh;
+  const outputHeight=Math.ceil(width*rh/rw);
+  let logicalHeight=long ? Number.MAX_SAFE_INTEGER : landscape ? outputHeight/scale : logicalWidth*rh/rw;
+  const compact=logicalHeight<600;
+  const authorSpace=compact?96:120;
+  const above=signed && author.position==='top' ? authorSpace : 0;
+  const below=signed && !above ? authorSpace : 0;
+  const numbers=!long && pageNumbers ? (compact?38:56) : 0;
+  const limit=landscape ? Math.max(logicalHeight*.18,key==='easy'?94:88) : Infinity;
+  const top=Math.min(base.top,limit);
+  const margin=Math.min(pageHeight-(base.unsignedBottom||base.bottom),limit);
+  const theme={...base,top:top+above,unsignedBottom:logicalHeight-margin-below-numbers};
   theme.highlight=inline.markColor(key,theme.palette.ink);
   theme.codePaper=theme.palette.ink+'1A';
   const factor=size==='small' ? 0.85 : size==='large' ? 1.25 : 1;
+  // A custom line height can exceed the entire landscape text area.
+  // Cap only the metrics that cannot fit a single line, keeping prefs intact.
+  const room=theme.unsignedBottom-theme.top;
+  if(landscape){
+    theme.styles={...base.styles};
+    for(const [kind,s] of Object.entries(base.styles)){
+      const maximum=(room-2*(s.pad||0)-1)/factor;
+      if(s.height>maximum)theme.styles[kind]={...s,height:maximum,size:Math.min(s.size,maximum/1.15)};
+    }
+  }
   info.fontScale=factor;
   for(const block of blocks) {
     if(block.kind!=='heading'||!block.depth)continue;
@@ -210,7 +229,7 @@ function compose(doc, source, prefs) {
     logicalHeight=Math.ceil(last.y+style.height+(style.pad||0)+margin+below);
   }
   theme.pageHeight=logicalHeight;
-  const height=Math.ceil(logicalHeight*width/logicalWidth);
+  const height=long ? Math.ceil(logicalHeight*width/logicalWidth) : outputHeight;
   // Budget for the preview, encoded image and clipboard copies. Probe the
   // actual renderer instead of assuming a browser-specific maximum height.
   if (long && width*height*4 > Math.min(totalmem()/16,512*1024*1024))
@@ -228,7 +247,7 @@ function compose(doc, source, prefs) {
       throw tooTall(t('当前画布无法绘制 ')+width+' × '+height+t(' px 的长图'));
     }
   }
-  if (scale!==1) ctx.scale(scale,height/logicalHeight);
+  if (scale!==1) ctx.scale(scale,landscape?scale:height/logicalHeight);
   const model={...fitted,theme,info};
   const nav=!long && isPdf ? pdf.navigation(model,logicalHeight,pdfCredit) : null;
   return {
@@ -240,7 +259,7 @@ function compose(doc, source, prefs) {
       engine.draw(ctx,i,model);
       watermark(ctx,mark,logicalHeight);
       const foot=logicalHeight-margin;
-      if (signed) signature(ctx,theme,author,avatar,above ? base.top+40 : foot-numbers-40,info.family);
+      if (signed) signature(ctx,theme,author,avatar,above ? top+40 : foot-numbers-40,info.family);
       if (numbers) {
         ctx.save();
         ctx.textAlign='center';

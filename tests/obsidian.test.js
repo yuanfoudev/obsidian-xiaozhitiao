@@ -180,7 +180,8 @@ test('标题保留原文，选区忽略文件名，避免重复标题',()=>{
 test('所有风格兼容署名、页码和分页尺寸，正文不丢字，署名不覆盖正文',()=>{
   const avatarImage={},text='甲乙丙丁'.repeat(130);
   for(const theme of [...Object.keys(require('../src/themes')),'custom']){
-    for(const [ratio,width,height,align] of [['1:1',1080,1080,'left'],['3:4',1440,1920,'center'],['9:16',2160,3840,'right']]){
+    for(const [ratio,width,height,align] of [['1:1',1080,1080,'left'],['3:4',1440,1920,'center'],['9:16',2160,3840,'right'],
+      ['4:3',900,675,'left'],['16:9',900,507,'center'],['2.35:1',900,383,'right']]){
       for(const position of ['top','bottom']){
         const doc=mockDocument(),author={enabled:true,name:'署名',bio:'简介',avatar:'data:image/png;base64,AAAA',align,position};
         const model=compose(doc,{avatarImage,text},{theme,custom:{padding:180},mode:'pages',ratio,width,pageNumbers:true,author});
@@ -536,4 +537,18 @@ test('continuous selection, whitespace and full note render without omission sym
     compose(doc,input(raw,ranges),{theme:'yuanfou'}).draw(0);
     assert.deepEqual(doc.text.map(row=>row[2]),['问题','结论']);
   }
+});
+
+test('宽屏允许同时显示署名、页码和大字号引用，不修改原自定义样式',()=>{
+  const custom={padding:180,fontSize:72,lineHeight:2.6};
+  for(const theme of [...Object.keys(require('../src/themes')),'custom']){
+    for(const size of ['medium','large']){
+      const prefs={theme,custom,mode:'pages',ratio:'2.35:1',size,pageNumbers:true,author:{enabled:true,name:'作者'}};
+      const doc=mockDocument();
+      const m=compose(doc,input('# 标题\n\n> 引用\n\n## 小节\n\n正文'),prefs);
+      for(let i=0;i<m.count;i++)m.draw(i);
+      for(const part of ['标题','引用','小节','正文'])assert.equal(doc.text.filter(t=>t[2]===part).length,1);
+    }
+  }
+  assert.deepEqual(custom,{padding:180,fontSize:72,lineHeight:2.6});
 });
