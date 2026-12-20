@@ -25,6 +25,17 @@ function snapshot(view,mode,editor=view?.editor) {
     if(!ranges && (mode==='selection'||mode==='copy')) ranges=[];
   }
   const source=input(raw,ranges,view.file.path);
+  // Limit reuse to already loaded images from this view and this snapshot.
+  const targets=source.attachments?.filter(a=>/^https?:\/\//i.test(a.link));
+  if(targets?.length && view.containerEl?.querySelectorAll){
+    const loaded=new Map();
+    for(const img of view.containerEl.querySelectorAll('img')){
+      if(img.complete && img.naturalWidth)loaded.set(img.currentSrc,img);
+    }
+    for(const item of targets){
+      try {item.element=loaded.get(new URL(item.link).href);}catch { /* malformed URL */ }
+    }
+  }
   source.title=source.selection?t('小纸条选段'):view.file.basename;
   return source;
 }

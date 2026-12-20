@@ -516,7 +516,18 @@ module.exports=class Xiaozhitiao extends Plugin {
       : this.prefs;
     const request=Symbol();
     this.latestExport=request;
-    if(source.attachments)source=await loadImages(source,this.app);
+    // XZT-REMOTE-001. Only explicit export/copy actions reach this point.
+    this.download?.abort();
+    if(source.attachments){
+      const allow=source.attachments.some(a=>/^https?:\/\//i.test(a.link));
+      const controller=this.download=new AbortController();
+      const notice=allow ? new Notice(t('正在加载网络图片…'),0) : null;
+      try {source=await loadImages(source,this.app,undefined,allow,controller.signal);}
+      finally {
+        notice?.hide();
+        if(this.download===controller)this.download=null;
+      }
+    }
     let modal;
     try {
       if(!this.alive || this.latestExport!==request)return;
@@ -583,6 +594,7 @@ module.exports=class Xiaozhitiao extends Plugin {
   }
   onunload() {
     this.alive=false;
+    this.download?.abort();
     for (const modal of this.modals) modal.close();
   }
 };

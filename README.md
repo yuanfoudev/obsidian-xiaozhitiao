@@ -46,7 +46,8 @@ Click the paper crane in the left ribbon or choose `Xiaozhitiao: Export note as 
 - Use `==highlight==`, `**bold**` or `==**both**==` on one source line. Include both markers when selecting text. Formatting carries across automatic line and page breaks.
 - Embed a PNG, JPEG or static WebP from your vault with `![[image.png]]` or `![caption](images/photo.jpg)`. Give each image its own line. It scales to fit one page and keeps its proportions. Width hints are ignored.
 - Table headers repeat across pages. Select the header and separator along with the rows. Very wide rows may appear as labeled fields.
-- Remote images, images inside tables and unsupported embeds appear as placeholders. Complex equations and HTML may look different. Check the preview before sharing. If a long image exceeds the canvas limit, switch to pages.
+- Exporting a note automatically includes public PNG, JPEG and static WebP embeds such as `![Caption](https://cdn.example.com/photo?w=800)`. Select the full embed in editing view. Reading view selections provide text only. Regular links and bare URLs stay as text.
+- Unavailable images, images inside tables and unsupported embeds appear as placeholders. Complex equations and HTML may look different. Check the preview before sharing. If a long image exceeds the canvas limit, switch to pages.
 
 ## Install on desktop
 
@@ -55,6 +56,10 @@ In Settings → Community plugins → Browse, search for `Xiaozhitiao`, then ins
 For manual installation, download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/yuanfoudev/obsidian-xiaozhitiao/releases/latest). Put them in `<vault>/.obsidian/plugins/xiaozhitiao/`, reload Obsidian and enable the plugin. Keep your existing `data.json` when updating.
 
 ## Where your data goes
+
+When you preview, export or copy a selection, the plugin reuses readable images in the current note when possible. It may request HTTP(S) images in the exported content again and follow redirects. Hosts receive your IP and image requests including query parameters. HTTP is unencrypted. No login cookies are sent. The plugin leaves the note and attachment folder untouched. Only export trusted notes.
+
+Use direct image links. No provider setup is needed. Sharing and login pages are unsupported. Each image is limited to 16 MiB and 24 megapixels, with a 32 MiB download budget and about 30 seconds for network requests per export. Blocked, expired or unsupported images may appear as placeholders.
 
 Rendering runs locally. The plugin does not upload your notes. Each export gets a subfolder in `~/Downloads/小纸条/`. If you choose a custom folder, files go directly there, even outside the vault. The path stays on this device.
 

@@ -188,7 +188,10 @@ function input(raw, ranges, origin) {
         const complete=origin && from<=a && b<=end && cursor<=a && attachments.length<64;
         const link=complete && !literal.some(([l,r])=>a>=l && a<r) &&
           require('./images').target(raw.slice(a,b));
-        if(link) {
+        // XZT-REMOTE-001: an escaped marker or indented code is not an embed.
+        const literalRemote=link && /^https?:\/\//i.test(link) &&
+          (raw[a-1]==='\\' || /^(?: {4}|\t)/.test(raw.slice(raw.lastIndexOf('\n',a-1)+1,a)));
+        if(link && !literalRemote) {
           const key=marker+attachments.length+marker;
           attachments.push({key,link});
           value+='\n\n'+key+'\n\n';

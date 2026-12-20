@@ -8,6 +8,8 @@ function t(key) {
   return chinese ? key : (Object.hasOwn(en,key) ? en[key] : key);
 }
 const en={
+  "正在加载网络图片…":"Loading remote images…",
+  "网络图片未加载，已用占位符代替。":"Some remote images were skipped or unavailable. Placeholders are shown.",
   "由小纸条排版生成":"Typeset with Xiaozhitiao",
   "末页显示小纸条署名":"Credit Xiaozhitiao on the last page",
   "已隐藏。喜欢小纸条，也欢迎把它推荐给朋友。":"Credit hidden. If you like Xiaozhitiao, feel free to recommend it.",

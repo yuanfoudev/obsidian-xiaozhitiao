@@ -2,6 +2,7 @@
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {t}=require('./i18n');
+const {batch,dimensions,inspect}=require('../src/remote-images');
 
 // XZT-OB-016 Only a complete embed in the exported range can request an
 // attachment. Never turn a remote URL, an arbitrary path or raw HTML into src.
@@ -15,6 +16,7 @@ function target(token) {
     if(start<0)return;
     link=token.slice(start+2,-1).trim().replace(/\s+["'][^"']*["']$/,'');
     if(link.startsWith('<') && link.endsWith('>'))link=link.slice(1,-1);
+    if(/^https?:\/\//i.test(link))return link.replace(/\\([()])/g,'$1');
     try { link=decodeURIComponent(link.replace(/\\([()])/g,'$1')); } catch {return;}
   }
   if(!link || /[:\\?#\x00-\x1f]/.test(link) || link.startsWith('/') || !/\.(png|jpe?g|webp)$/i.test(link))return;
@@ -41,35 +43,14 @@ async function attachment(app,link,origin) {
   return real;
 }
 
-// Check dimensions before asking the browser to allocate decoded pixels.
-function dimensions(b) {
-  if(b.length>=24 && b.readBigUInt64BE(0)===0x89504e470d0a1a0an && b.toString('ascii',12,16)==='IHDR')
-    return [b.readUInt32BE(16),b.readUInt32BE(20),'image/png'];
-  if(b.toString('ascii',0,4)==='RIFF' && b.toString('ascii',8,12)==='WEBP') {
-    const kind=b.toString('ascii',12,16);
-    if(kind==='VP8X' && !(b[20]&2))return [1+b.readUIntLE(24,3),1+b.readUIntLE(27,3),'image/webp'];
-    if(kind==='VP8 ')return [b.readUInt16LE(26)&16383,b.readUInt16LE(28)&16383,'image/webp'];
-    if(kind==='VP8L')return [1+(b.readUInt16LE(21)&16383),1+((b.readUIntLE(22,3)>>6)&16383),'image/webp'];
-  }
-  if(b[0]===255 && b[1]===216) {
-    let i=2;
-    while(i<b.length && b[i++]===255) {
-      while(b[i]===255)i++;
-      const id=b[i++], len=b.readUInt16BE(i);
-      if(len<2 || id===218)break;
-      if([192,193,194,195].includes(id))return [b.readUInt16BE(i+5),b.readUInt16BE(i+3),'image/jpeg'];
-      i+=len;
-    }
-  }
-  throw Error('unsupported');
-}
-
 async function decode(file,budget) {
   const stat=await fs.stat(file);
   if(!stat.isFile() || stat.size>16*1024*1024)throw Error('size');
-  const bytes=await fs.readFile(file);
-  const [w,h,type]=dimensions(bytes);
-  if(!w || !h || w*h>24000000 || w*h>budget || Math.max(w,h)>32768)throw Error('size');
+  return bitmap(await fs.readFile(file),budget);
+}
+
+async function bitmap(bytes,budget) {
+  const {w,h,type}=inspect(bytes,budget);
   const image=await createImageBitmap(new Blob([bytes],{type}));
   if(image.width*image.height!==w*h) {
     image.close();
@@ -78,27 +59,52 @@ async function decode(file,budget) {
   return image;
 }
 
-async function loadImages(source,app,load=decode) {
+// Probe an isolated pixel before drawing any browser-loaded image into the
+// export canvas. A tainted probe is discarded without affecting the preview.
+async function reuse(element,link,budget) {
+  if(!element || !element.complete || element.currentSrc!==new URL(link).href)return;
+  const w=element.naturalWidth,h=element.naturalHeight;
+  if(!w || !h || w*h>Math.min(24000000,budget) || Math.max(w,h)>32768)return;
+  const probe=element.ownerDocument.createElement('canvas');
+  probe.width=probe.height=1;
+  const ctx=probe.getContext('2d');
+  ctx.drawImage(element,0,0,1,1);
+  ctx.getImageData(0,0,1,1);
+  const image=await createImageBitmap(element);
+  if(image.width*image.height===w*h)return image;
+  image.close();
+}
+
+async function loadImages(source,app,load=decode,allow=false,signal) {
   if(!source.attachments?.length)return source;
   const images=new Map(), cache=new Map();
   const excerpts=[...(source.excerpts||[source.text])];
-  let budget=48000000, failed=false;
-  for(const {key,link} of source.attachments) {
+  let budget=48000000, failed=false, skipped=false;
+  const download=allow ? batch(signal) : null;
+  for(const {key,link,element} of source.attachments) {
+    const remote=/^https?:\/\//i.test(link);
     try {
-      const file=await attachment(app,link,source.origin);
+      if(remote && !download)throw Error('offline');
+      const file=remote ? link : await attachment(app,link,source.origin);
       if(!cache.has(file)) {
-        const image=await load(file,budget);
+        cache.set(file,null);
+        let image;
+        if(remote){
+          try {image=await reuse(element,link,budget);} catch { /* cross-origin */ }
+          if(!image)image=await bitmap(await download(link),budget);
+        }else image=await load(file,budget);
         budget-=image.width*image.height;
         cache.set(file,image);
       }
+      if(!cache.get(file))throw Error('missing');
       images.set(key,cache.get(file));
     } catch {
       const index=excerpts.findIndex(s=>s.includes(key));
       if(index>=0)excerpts[index]=excerpts[index].replace(key,t('〔嵌入内容〕'));
-      failed=true;
+      if(remote)skipped=true;else failed=true;
     }
   }
-  const warning=[source.warning,failed?t('部分本地图片缺失、过大或无法读取，已用占位符代替。'):''].filter(Boolean).join(' ');
+  const warning=[source.warning,skipped?t('网络图片未加载，已用占位符代替。'):'',failed?t('部分本地图片缺失、过大或无法读取，已用占位符代替。'):''].filter(Boolean).join(' ');
   return {...source,text:excerpts.join('\n\n'),excerpts,warning,images,attachments:undefined};
 }
 
